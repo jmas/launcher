@@ -1,0 +1,9 @@
+{
+  "files.associations": {
+    "*.module": "php",
+    "dlfcn.h": "c"
+  },
+  "cSpell.words": [
+    "raylib"
+  ]
+}

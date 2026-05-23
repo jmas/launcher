@@ -1,0 +1,65 @@
+{
+  "title": "NES games",
+  "icon": "../images/icons/nes-menu.jpg",
+  "type": "navigation",
+  "background": "#1a1028",
+  "backgroundImage": "../images/backgrounds/nes-menu.jpg",
+  "color": "#e8e8ec",
+  "active": "#7c5cff",
+  "items": [
+    {
+      "title": "Flappy Paratroopa",
+      "subtitle": "Z = A · X = B · Enter = start · Esc = menu",
+      "icon": "../images/icons/mario.jpg",
+      "url": "mario.json"
+    },
+    {
+      "title": "Nova the Squirrel",
+      "subtitle": "Platformer · copy enemy abilities",
+      "icon": "../images/icons/nova.jpg",
+      "url": "nova.json"
+    },
+    {
+      "title": "Böbl",
+      "subtitle": "Water metroidvania · Morphcat homebrew",
+      "icon": "../images/icons/bobl.jpg",
+      "url": "bobl.json"
+    },
+    {
+      "title": "Micro Mages",
+      "subtitle": "1–4 player platformer · Morphcat Games",
+      "icon": "../images/icons/micro-mages.jpg",
+      "url": "micro-mages.json"
+    },
+    {
+      "title": "RoboRun",
+      "subtitle": "Platformer · GPL homebrew",
+      "icon": "../images/icons/roborun.jpg",
+      "url": "roborun.json"
+    },
+    {
+      "title": "JezNES",
+      "subtitle": "Puzzle · MIT homebrew",
+      "icon": "../images/icons/jeznes.jpg",
+      "url": "jeznes.json"
+    },
+    {
+      "title": "openNES Snake",
+      "subtitle": "Classic snake · zlib license",
+      "icon": "../images/icons/snake.jpg",
+      "url": "snake.json"
+    },
+    {
+      "title": "openNES Snake (remote)",
+      "subtitle": "ROM from GitHub · download test",
+      "icon": "../images/icons/snake.jpg",
+      "url": "remote-snake.json"
+    },
+    {
+      "title": "Nova (remote ROM)",
+      "subtitle": "ROM from GitHub · no local roms/ copy",
+      "icon": "../images/icons/nova.jpg",
+      "url": "remote-nova.json"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "type": "nes_game",
+  "title": "RoboRun",
+  "icon": "../images/icons/roborun.jpg",
+  "url": "roms/roborun.nes"
+}

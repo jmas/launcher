@@ -1,0 +1,458 @@
+package main
+
+import (
+	"math"
+	"strings"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+const (
+	textureMaxDimForRounding = 640
+	uiThumbnailCornerPercent = 18
+	// Більше сегментів — плавніші дуги (DrawRectangleRoundedLines дає зубчасті рамки).
+	uiCornerSegments int32 = 32
+)
+
+// RoundedIconOpts — параметри drawRoundedIcon (текстура, плейсхолдер, рамка).
+type RoundedIconOpts struct {
+	Tex         rl.Texture2D
+	HaveTex     bool
+	Placeholder rl.Color
+	Dim         bool
+	DimColor    rl.Color
+	Border      rl.Color
+	BorderPx    int32 // 0 → scaledIconBorderPx(scale) усередині drawRoundedIcon
+}
+
+const iconBorderBasePx int32 = 1
+
+// iconBorderForTheme — 1px (масштабовано) рамка: IconBorder або Active при виділенні.
+func iconBorderForTheme(t menuTheme, selected bool, pulse, scale float32) (rl.Color, int32) {
+	px := scaledIconBorderPx(scale)
+	if selected {
+		c := t.Active
+		c.A = uint8(lerpF32(160, 255, pulse))
+		return c, px
+	}
+	return t.IconBorder, px
+}
+
+func textureCornerRadiusPx(side int32) int32 {
+	if side < 2 {
+		return 2
+	}
+	r := side * uiThumbnailCornerPercent / 100
+	if r < 2 {
+		r = 2
+	}
+	maxR := side / 2
+	if r > maxR {
+		r = maxR
+	}
+	return r
+}
+
+// imageCropSquareCenter — центр-кроп до квадрата (іконки не деформуються при малюванні).
+func imageCropSquareCenter(img *rl.Image) {
+	w, h := img.Width, img.Height
+	if w <= 0 || h <= 0 || w == h {
+		return
+	}
+	side := min(w, h)
+	rl.ImageCrop(img, rl.NewRectangle(float32((w-side)/2), float32((h-side)/2), float32(side), float32(side)))
+}
+
+// prepareIconImage — квадрат + розмір під UI; радіус кутів = той самий % що на екрані.
+func prepareIconImage(img *rl.Image, bakeSide int32) {
+	rl.ImageFormat(img, rl.UncompressedR8g8b8a8)
+	imageCropSquareCenter(img)
+	side := img.Width
+	if bakeSide > 0 {
+		if bakeSide < 32 {
+			bakeSide = 32
+		}
+		if bakeSide > textureMaxDimForRounding {
+			bakeSide = textureMaxDimForRounding
+		}
+		if side != bakeSide {
+			rl.ImageResize(img, bakeSide, bakeSide)
+			side = bakeSide
+		}
+	} else if side > textureMaxDimForRounding {
+		rl.ImageResize(img, textureMaxDimForRounding, textureMaxDimForRounding)
+		side = textureMaxDimForRounding
+	}
+	r := textureCornerRadiusPx(side)
+	imageApplyRoundedCorners(img, r)
+}
+
+func textureFromImageBytes(url string, data []byte, roundCorners bool, bakeSide int32) (rl.Texture2D, bool) {
+	for _, ext := range imageExtsForURL(url) {
+		img := rl.LoadImageFromMemory(ext, data, int32(len(data)))
+		if !rl.IsImageValid(img) {
+			continue
+		}
+		if roundCorners {
+			prepareIconImage(img, bakeSide)
+		}
+		tex := rl.LoadTextureFromImage(img)
+		rl.UnloadImage(img)
+		if rl.IsTextureValid(tex) {
+			rl.SetTextureFilter(tex, rl.FilterBilinear)
+			return tex, true
+		}
+		rl.UnloadTexture(tex)
+	}
+	return rl.Texture2D{}, false
+}
+
+func imageApplyRoundedCorners(img *rl.Image, r int32) {
+	w := img.Width
+	h := img.Height
+	if !rl.IsImageValid(img) || w < 2 || h < 2 || r <= 0 {
+		return
+	}
+	maxR := min(w, h) / 2
+	if r > maxR {
+		r = maxR
+	}
+	if r <= 0 {
+		return
+	}
+	rf := float32(r)
+	fadeCornerOutsideCircle(img, 0, 0, r, r, rf, rf, rf)
+	fadeCornerOutsideCircle(img, w-r, 0, w, r, float32(w)-rf, rf, rf)
+	fadeCornerOutsideCircle(img, 0, h-r, r, h, rf, float32(h)-rf, rf)
+	fadeCornerOutsideCircle(img, w-r, h-r, w, h, float32(w)-rf, float32(h)-rf, rf)
+}
+
+func fadeCornerOutsideCircle(img *rl.Image, x0, y0, x1, y1 int32, cx, cy, radius float32) {
+	if radius < 1 {
+		return
+	}
+	feather := float32(1.25)
+	if feather > radius*0.25 {
+		feather = radius * 0.25
+	}
+	if feather < 0.75 {
+		feather = 0.75
+	}
+	inner := radius - feather
+	for y := y0; y < y1; y++ {
+		py := float32(y) + 0.5
+		for x := x0; x < x1; x++ {
+			px := float32(x) + 0.5
+			dx := px - cx
+			dy := py - cy
+			dist := float32(math.Hypot(float64(dx), float64(dy)))
+			if dist >= radius {
+				c := rl.GetImageColor(*img, x, y)
+				c.A = 0
+				rl.ImageDrawPixel(img, x, y, c)
+				continue
+			}
+			if dist <= inner {
+				continue
+			}
+			t := (radius - dist) / feather
+			if t < 0 {
+				t = 0
+			} else if t > 1 {
+				t = 1
+			}
+			c := rl.GetImageColor(*img, x, y)
+			c.A = uint8(float32(c.A) * t)
+			rl.ImageDrawPixel(img, x, y, c)
+		}
+	}
+}
+
+func roundnessNormForCornerPx(w, h, cornerPx int32) float32 {
+	m := min(w, h)
+	if m < 1 || cornerPx <= 0 {
+		return 0
+	}
+	return min(float32(2*cornerPx)/float32(m), 1)
+}
+
+func drawRectRoundedXYWH(x, y, w, h int32, cornerPx int32, col rl.Color) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	rec := rl.NewRectangle(float32(x), float32(y), float32(w), float32(h))
+	rl.DrawRectangleRounded(rec, roundnessNormForCornerPx(w, h, cornerPx), uiCornerSegments, col)
+}
+
+const (
+	modalOverlayAlpha = 210
+	modalPanelAlpha   = 250
+	modalBorderInset  int32 = 2
+)
+
+// modalDialog — вміст центрованої модалки (заголовок + опційний підзаголовок / тіло).
+type modalDialog struct {
+	Title         string
+	TitleFont     rl.Font
+	TitleSize     float32
+	TitleColor    rl.Color // A==0 → theme.Text
+	Subtitle      string
+	SubtitleFont  rl.Font
+	SubtitleSize  float32
+	SubtitleColor rl.Color // A==0 → theme.TextMuted
+	BodyLines     []string // додаткові рядки під subtitle (напр. помилка runner)
+	BodyFont      rl.Font
+	BodySize      float32
+	BodyColor     rl.Color // A==0 → theme.TextMuted
+}
+
+// modalDialogBox — розміри модалки; нулі → масштабовані значення за замовчуванням.
+type modalDialogBox struct {
+	MaxWidth int32 // 0 → 520
+	Height   int32 // 0 → 120
+	Padding  int32 // 0 → 20
+	LineGap  int32 // 0 → 12 (між заголовком і підзаголовком)
+}
+
+func modalColorOr(c, fallback rl.Color) rl.Color {
+	if c.A == 0 {
+		return fallback
+	}
+	return c
+}
+
+// drawModalDialog — затемнений fullscreen + картка з рамкою theme.Active.
+func drawModalDialog(sw, sh int32, lay menuLayout, theme menuTheme, dlg modalDialog, box modalDialogBox) {
+	overlay := theme.BG
+	overlay.A = modalOverlayAlpha
+	rl.DrawRectangle(0, 0, sw, sh, overlay)
+
+	maxW := box.MaxWidth
+	if maxW == 0 {
+		maxW = scaleU32(lay.S, 520)
+	}
+	boxW := min(sw-lay.M*2, maxW)
+	pad := box.Padding
+	if pad == 0 {
+		pad = scaleU32(lay.S, 20)
+	}
+	lineGap := box.LineGap
+	if lineGap == 0 {
+		lineGap = scaleU32(lay.S, 12)
+	}
+	bodyFont := dlg.BodyFont
+	if !rl.IsFontValid(bodyFont) {
+		bodyFont = dlg.SubtitleFont
+	}
+	bodySize := dlg.BodySize
+	if bodySize <= 0 {
+		bodySize = dlg.SubtitleSize
+	}
+	innerW := boxW - 2*pad
+	if innerW < 40 {
+		innerW = 40
+	}
+	innerWf := float32(innerW)
+
+	titleLines := wrapUITextToWidth(dlg.TitleFont, dlg.Title, dlg.TitleSize, innerWf, 0)
+	var subLines []string
+	if dlg.Subtitle != "" {
+		subLines = wrapUITextToWidth(dlg.SubtitleFont, dlg.Subtitle, dlg.SubtitleSize, innerWf, 0)
+	}
+	var bodyLines []string
+	if bodySize > 0 {
+		for _, block := range dlg.BodyLines {
+			bodyLines = append(bodyLines, wrapUITextToWidth(bodyFont, block, bodySize, innerWf, 0)...)
+		}
+	}
+
+	textStep := func(fontSize float32) int32 {
+		s := int32(fontSize) + lineGap/2
+		if s < int32(fontSize)+2 {
+			return int32(fontSize) + 2
+		}
+		return s
+	}
+
+	boxH := box.Height
+	if boxH == 0 {
+		boxH = scaleU32(lay.S, 48)
+		if len(titleLines) > 0 {
+			boxH += int32(len(titleLines))*textStep(dlg.TitleSize) + lay.TextGap
+		} else if dlg.Title != "" {
+			boxH += textStep(dlg.TitleSize) + lay.TextGap
+		}
+		if len(subLines) > 0 {
+			boxH += int32(len(subLines)) * textStep(dlg.SubtitleSize)
+			if len(bodyLines) > 0 {
+				boxH += lineGap
+			}
+		}
+		if len(bodyLines) > 0 {
+			if len(subLines) == 0 && len(titleLines) > 0 {
+				boxH += lineGap
+			}
+			boxH += int32(len(bodyLines)) * textStep(bodySize)
+		}
+		maxH := sh - lay.M*4
+		if boxH > maxH {
+			boxH = maxH
+		}
+	}
+	boxX := (sw - boxW) / 2
+	boxY := (sh - boxH) / 2
+
+	panel := theme.BG
+	panel.A = modalPanelAlpha
+	outerCorner := lay.CornerPx * 2
+	drawRectRoundedXYWH(boxX, boxY, boxW, boxH, outerCorner, theme.Active)
+	inset := modalBorderInset
+	drawRectRoundedXYWH(boxX+inset, boxY+inset, boxW-2*inset, boxH-2*inset, outerCorner, panel)
+
+	tx := boxX + pad
+	ty := boxY + pad
+
+	titleCol := modalColorOr(dlg.TitleColor, theme.Text)
+	titleStep := textStep(dlg.TitleSize)
+	if len(titleLines) == 0 && dlg.Title != "" {
+		titleLines = []string{dlg.Title}
+	}
+	for _, line := range titleLines {
+		drawUIText(dlg.TitleFont, line, tx, ty, dlg.TitleSize, titleCol)
+		ty += titleStep
+	}
+	if len(subLines) > 0 {
+		ty += lay.TextGap
+		subCol := modalColorOr(dlg.SubtitleColor, theme.TextMuted)
+		subStep := textStep(dlg.SubtitleSize)
+		for _, line := range subLines {
+			drawUIText(dlg.SubtitleFont, line, tx, ty, dlg.SubtitleSize, subCol)
+			ty += subStep
+		}
+	}
+	if len(bodyLines) > 0 {
+		if len(subLines) > 0 || len(titleLines) > 0 {
+			ty += lineGap
+		}
+		bodyCol := modalColorOr(dlg.BodyColor, theme.TextMuted)
+		bodyStep := textStep(bodySize)
+		for _, line := range bodyLines {
+			drawUIText(bodyFont, line, tx, ty, bodySize, bodyCol)
+			ty += bodyStep
+		}
+	}
+}
+
+// drawRoundedIcon — квадратна іконка; рамка й зображення з узгодженими радіусами кутів.
+func drawRoundedIcon(x, y, size int32, opts RoundedIconOpts) {
+	if size <= 0 {
+		return
+	}
+	ix, iy := x, y
+	isz := size
+	bw := opts.BorderPx
+	if bw <= 0 && opts.Border.A > 0 {
+		bw = iconBorderBasePx
+	}
+	if opts.Border.A > 0 && bw > 0 {
+		if bw*2 >= size {
+			bw = size/2 - 1
+			if bw < 1 {
+				bw = 1
+			}
+		}
+		ix += bw
+		iy += bw
+		isz -= 2 * bw
+		if isz < 1 {
+			return
+		}
+		innerCorner := textureCornerRadiusPx(isz)
+		outerCorner := innerCorner + bw
+		maxOuter := size / 2
+		if outerCorner > maxOuter {
+			outerCorner = maxOuter
+		}
+		drawRectRoundedXYWH(x, y, size, size, outerCorner, opts.Border)
+	}
+	innerCorner := textureCornerRadiusPx(isz)
+	if opts.HaveTex {
+		tint := rl.White
+		if opts.Dim {
+			tint = opts.DimColor
+		}
+		drawScaledTexture(opts.Tex, ix, iy, isz, isz, tint)
+		return
+	}
+	drawRectRoundedXYWH(ix, iy, isz, isz, innerCorner, opts.Placeholder)
+}
+
+func imageExtsForURL(u string) []string {
+	lower := strings.ToLower(u)
+	switch {
+	case strings.Contains(lower, ".png"):
+		return []string{".png", ".jpg", ".jpeg"}
+	case strings.Contains(lower, ".webp"):
+		return []string{".webp", ".png", ".jpg"}
+	case strings.Contains(lower, ".jpg"), strings.Contains(lower, ".jpeg"):
+		return []string{".jpg", ".png"}
+	default:
+		return []string{".jpg", ".png", ".jpeg", ".webp"}
+	}
+}
+
+func drawScaledTexture(tex rl.Texture2D, x, y, w, h int32, tint rl.Color) {
+	if w <= 0 || h <= 0 || tex.Width <= 0 || tex.Height <= 0 {
+		return
+	}
+	src := rl.NewRectangle(0, 0, float32(tex.Width), float32(tex.Height))
+	dst := rl.NewRectangle(float32(x), float32(y), float32(w), float32(h))
+	rl.DrawTexturePro(tex, src, dst, rl.Vector2{}, 0, tint)
+}
+
+func drawTextureCover(tex rl.Texture2D, sw, sh int32, tint rl.Color) {
+	tw := float32(tex.Width)
+	th := float32(tex.Height)
+	if tw < 1 || th < 1 || sw <= 0 || sh <= 0 {
+		return
+	}
+	scale := max(float32(sw)/tw, float32(sh)/th)
+	dw := int32(tw*scale + 0.5)
+	dh := int32(th*scale + 0.5)
+	dx := (sw - dw) / 2
+	dy := (sh - dh) / 2
+	drawScaledTexture(tex, dx, dy, dw, dh, tint)
+}
+
+func drawScrollBar(trackX, trackY, trackH, barW int32, scroll, maxScroll int32, track, thumb rl.Color, cornerPx int32) {
+	drawRectRoundedXYWH(trackX, trackY, barW, trackH, min(cornerPx, barW/2+1), track)
+	if maxScroll <= 0 {
+		return
+	}
+	const minThumb = int32(24)
+	thumbH := int32(float32(trackH) * float32(trackH) / float32(trackH+maxScroll))
+	if thumbH < minThumb {
+		thumbH = minThumb
+	}
+	if thumbH > trackH {
+		thumbH = trackH
+	}
+	thumbY := trackY
+	if maxScroll > 0 {
+		thumbY += int32(float32(trackH-thumbH) * float32(scroll) / float32(maxScroll))
+	}
+	drawRectRoundedXYWH(trackX, thumbY, barW, thumbH, min(cornerPx, barW/2+1), thumb)
+}
+
+func scaledIconBorderPx(s float32) int32 {
+	bw := scaleU32(s, iconBorderBasePx)
+	if bw < 1 {
+		return 1
+	}
+	return bw
+}
+
+func placeholderPosterColor(bg rl.Color) rl.Color {
+	pulse := float32(0.5 + 0.5*math.Sin(rl.GetTime()*4))
+	return colorBrighten(bg, uint8(20+pulse*14))
+}

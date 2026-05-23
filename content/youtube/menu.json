@@ -1,0 +1,89 @@
+{
+  "title": "YouTube приклади",
+  "icon": "../images/icons/youtube-menu.jpg",
+  "type": "navigation",
+  "background": "#0f0f0f",
+  "backgroundImage": "../images/backgrounds/youtube-menu.jpg",
+  "color": "#e8e8ec",
+  "active": "#ff0033",
+  "items": [
+    {
+      "title": "CS50x 2024 — Lecture 1 (C)",
+      "subtitle": "Harvard · вступ до програмування · ~2.5 год",
+      "icon": "../images/icons/cs50-2024.jpg",
+      "url": "cs50-2024.json"
+    },
+    {
+      "title": "Fullstack Developer з нуля",
+      "subtitle": "freeCodeCamp · 2025 · HTML→React/Node · ~47 год",
+      "icon": "../images/icons/fullstack-2025.jpg",
+      "url": "fullstack-2025.json"
+    },
+    {
+      "title": "Python — повний курс",
+      "subtitle": "Programming with Mosh · для початківців · ~2 год",
+      "icon": "../images/icons/python-mosh.jpg",
+      "url": "python-mosh.json"
+    },
+    {
+      "title": "React / T3 — від 0 до продакшену",
+      "subtitle": "Theo · Next.js, Drizzle, tRPC · ~3 год",
+      "icon": "../images/icons/theo-react-t3.jpg",
+      "url": "theo-react-t3.json"
+    },
+    {
+      "title": "Spring Boot end-to-end",
+      "subtitle": "Josh Long · 2025 · Java · ~2 год",
+      "icon": "../images/icons/spring-boot-2025.jpg",
+      "url": "spring-boot-2025.json"
+    },
+    {
+      "title": "Expo in 100 Seconds",
+      "subtitle": "Fireship · React Native · 2024",
+      "icon": "../images/icons/fireship-expo.jpg",
+      "url": "fireship-expo.json"
+    },
+    {
+      "title": "Chillhop Radio 24/7",
+      "subtitle": "Lofi hip hop · ефір · для кодування",
+      "icon": "../images/icons/chillhop-radio.jpg",
+      "url": "chillhop-radio.json"
+    },
+    {
+      "title": "Lofi Girl Radio 24/7",
+      "subtitle": "beats to relax/study to · ефір",
+      "icon": "../images/icons/lofi-girl-radio.jpg",
+      "url": "lofi-girl-radio.json"
+    },
+    {
+      "title": "Best of Lofi 2024",
+      "subtitle": "Lofi Girl · підбірка · ~3 год",
+      "icon": "../images/icons/lofi-best-2024.jpg",
+      "url": "lofi-best-2024.json"
+    },
+    {
+      "title": "In the Zone — work mix",
+      "subtitle": "Chillhop Music · фокус · ~2 год",
+      "icon": "../images/icons/chillhop-in-the-zone.jpg",
+      "url": "chillhop-in-the-zone.json"
+    },
+    {
+      "title": "Cinematic Lofi Hip-Hop",
+      "subtitle": "LoFi TV · deep focus · ~4 год",
+      "icon": "../images/icons/lofi-cinematic-4h.jpg",
+      "url": "lofi-cinematic-4h.json"
+    },
+    {
+      "title": "1 A.M Study Session",
+      "subtitle": "Lofi Girl · класика · ~1 год",
+      "icon": "../images/icons/lofi-1am-study.jpg",
+      "url": "lofi-1am-study.json"
+    },
+    {
+      "title": "Назад",
+      "subtitle": "Головне меню",
+      "icon": "../images/icons/back.jpg",
+      "url": "../menu.json"
+    }
+  ]
+}

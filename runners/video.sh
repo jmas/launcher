@@ -1,0 +1,340 @@
+#!/usr/bin/env bash
+# Plays a type:"video" descriptor JSON via mpv. Invoked by the launcher as:
+#   runners/video.sh /absolute/or/relative/path/to/descriptor.json
+# Exit 0 on success; non-zero on failure (message on stderr).
+set -euo pipefail
+
+fail() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+DESC="${1:?usage: video.sh <descriptor.json>}"
+
+if ! command -v mpv >/dev/null 2>&1; then
+  fail "mpv is not installed. Run scripts/install-video.sh or scripts/install-all.sh."
+fi
+
+json_field() {
+  local file="$1" key="$2"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$file" "$key" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    d = json.load(f)
+v = d.get(sys.argv[2], "")
+if v is None:
+    v = ""
+print(v if isinstance(v, str) else str(v))
+PY
+    return
+  fi
+  if command -v jq >/dev/null 2>&1; then
+    jq -r --arg k "$key" '.[$k] // ""' "$file"
+    return
+  fi
+  fail "Cannot read the video file (install python3 or jq)."
+}
+
+TYPE="$(json_field "$DESC" type | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+if [[ "$TYPE" != "video" ]]; then
+  fail "This file is not a valid video descriptor."
+fi
+
+URL="$(json_field "$DESC" url | tr -d '[:space:]')"
+TITLE="$(json_field "$DESC" title)"
+if [[ -z "$URL" ]]; then
+  fail "This video has no playback address (URL)."
+fi
+
+is_youtube_url() {
+  local u
+  u="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
+  [[ "$u" == *youtube.com* || "$u" == *youtu.be* ]]
+}
+
+if is_youtube_url "$URL"; then
+  if ! command -v yt-dlp >/dev/null 2>&1 && ! command -v youtube-dl >/dev/null 2>&1; then
+    fail "YouTube playback requires yt-dlp. Run scripts/install-video.sh or scripts/install-all.sh."
+  fi
+fi
+
+load_timeout_sec() {
+  local v="${MPV_LAUNCHER_LOAD_TIMEOUT_SEC:-10}"
+  if [[ "$v" =~ ^[0-9]+$ ]]; then
+    echo "$v"
+  else
+    echo 10
+  fi
+}
+
+load_watchdog_enabled() {
+  [[ "${MPV_LAUNCHER_LOAD_WATCHDOG:-}" != "0" ]]
+}
+
+feedback_enabled() {
+  [[ "${MPV_LAUNCHER_FEEDBACK:-}" != "0" ]]
+}
+
+# Buffering / format defaults for --ytdl (YouTube). Skipped when MPV_EXTRA_ARGS or
+# MPV_NO_YOUTUBE_DEFAULTS=1. Conservative sizes so this works on SBCs too.
+youtube_mpv_extra_args() {
+  if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then
+    return 1
+  fi
+  if [[ "${MPV_NO_YOUTUBE_DEFAULTS:-}" == "1" || "${MPV_YOUTUBE_DEFAULTS:-}" == "0" ]]; then
+    return 1
+  fi
+  echo '--ytdl-format=bestvideo[height<=720]+bestaudio/best[height<=720]/best'
+  echo '--cache=yes'
+  echo '--cache-secs=20'
+  echo '--cache-pause=yes'
+  echo '--demuxer-max-bytes=64MiB'
+  echo '--demuxer-max-back-bytes=32MiB'
+}
+
+embedded_mpv_extra_args() {
+  if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then
+    return 1
+  fi
+  if [[ "${MPV_NO_EMBEDDED_DEFAULTS:-}" == "1" ]]; then
+    return 1
+  fi
+  if [[ "${MPV_EMBEDDED_DEFAULTS:-}" == "1" ]] && [[ "$(uname -s)" == "Linux" ]]; then
+    echo "--vo=drm --hwdec=auto-safe"
+    return 0
+  fi
+  if [[ "$(uname -s)" != "Linux" ]]; then
+    return 1
+  fi
+  local arch
+  arch="$(uname -m)"
+  [[ "$arch" == "arm"* || "$arch" == "aarch64" ]] || return 1
+  if [[ ! -r /proc/device-tree/compatible ]]; then
+    return 1
+  fi
+  local compat
+  compat="$(tr '\0' '\n' </proc/device-tree/compatible | tr '[:upper:]' '[:lower:]')"
+  if [[ "$compat" == *rk3566* || "$compat" == *rk3568* ]]; then
+    echo "--vo=drm --hwdec=auto-safe"
+    return 0
+  fi
+  if [[ "$compat" == *radxa* && "$compat" == *rockchip* ]]; then
+    echo "--vo=drm --hwdec=auto-safe"
+    return 0
+  fi
+  return 1
+}
+
+osd_playing_message() {
+  local template="${1:-Playing… %s}"
+  local title="${2:-}"
+  title="$(echo "$title" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+  if [[ -z "$title" ]]; then
+    title='${media-title}'
+  fi
+  if [[ "$template" == *%s* ]]; then
+    printf '%s' "${template//%s/$title}"
+  else
+    printf '%s' "$template"
+  fi
+}
+
+SEC="$(load_timeout_sec)"
+if is_youtube_url "$URL" && [[ -z "${MPV_LAUNCHER_LOAD_TIMEOUT_SEC:-}" ]]; then
+  SEC=30
+fi
+ARGS=(--fullscreen --keep-open=no)
+
+if [[ "${MPV_LAUNCHER_NO_IMMEDIATE_WINDOW:-}" != "1" ]]; then
+  ARGS+=(--force-window=immediate)
+fi
+
+if feedback_enabled; then
+  ARGS+=(--load-stats-overlay=yes)
+fi
+
+if [[ "${MPV_LAUNCHER_OSD:-}" != "0" ]]; then
+  ARGS+=(
+    --osd-on-seek=msg-bar
+    --osd-duration=2500
+    --osd-fractions=yes
+  )
+fi
+
+if [[ "$SEC" -gt 0 ]]; then
+  ARGS+=(--network-timeout="$SEC")
+fi
+
+if is_youtube_url "$URL"; then
+  ARGS+=(--ytdl=yes)
+  while IFS= read -r yt_arg; do
+    [[ -n "$yt_arg" ]] && ARGS+=("$yt_arg")
+  done < <(youtube_mpv_extra_args 2>/dev/null || true)
+fi
+
+if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then
+  # shellcheck disable=SC2206
+  EXTRA=($MPV_EXTRA_ARGS)
+  ARGS+=("${EXTRA[@]}")
+else
+  emb="$(embedded_mpv_extra_args || true)"
+  if [[ -n "$emb" ]]; then
+    # shellcheck disable=SC2206
+    EMB=($emb)
+    ARGS+=("${EMB[@]}")
+  fi
+fi
+
+IPC_SOCK=""
+if [[ "$(uname -s)" != "MINGW"* && "$(uname -s)" != "MSYS"* && "$(uname -s)" != "CYGWIN"* ]]; then
+  need_ipc=0
+  if [[ "$SEC" -gt 0 ]] && load_watchdog_enabled; then
+    need_ipc=1
+  fi
+  if feedback_enabled; then
+    need_ipc=1
+  fi
+  if [[ "$need_ipc" -eq 1 ]]; then
+    IPC_SOCK="$(mktemp "${TMPDIR:-/tmp}/mpv-ipc.XXXXXX")"
+    rm -f "$IPC_SOCK"
+    ARGS+=(--input-ipc-server="$IPC_SOCK")
+  fi
+fi
+
+INPUT_CONF=""
+cleanup() {
+  [[ -n "${INPUT_CONF:-}" && -f "$INPUT_CONF" ]] && rm -f "$INPUT_CONF"
+  [[ -n "${IPC_SOCK:-}" && -e "$IPC_SOCK" ]] && rm -f "$IPC_SOCK"
+}
+trap cleanup EXIT
+
+INPUT_CONF="$(mktemp "${TMPDIR:-/tmp}/launcher-input.XXXXXX.conf")"
+printf '%s\n' 'ESC quit' >"$INPUT_CONF"
+ARGS+=(--input-conf="$INPUT_CONF")
+
+ARGS+=("$URL")
+
+# --- optional startup OSD (Playing…) via IPC ---
+STARTUP_OSD=""
+if feedback_enabled && [[ -n "$IPC_SOCK" ]]; then
+  # Template from langs if LAUNCHER_LANGS_DIR is set; else default.
+  template="Playing… %s"
+  if [[ -n "${LAUNCHER_LANGS_DIR:-}" ]]; then
+    lang="$(echo "${LAUNCHER_LANG:-en}" | tr '[:upper:]' '[:lower:]')"
+    [[ "$lang" == ua ]] && lang=uk
+    langfile="${LAUNCHER_LANGS_DIR}/${lang}.json"
+    if [[ -f "$langfile" ]] && command -v python3 >/dev/null 2>&1; then
+      template="$(python3 - "$langfile" <<'PY' 2>/dev/null || echo "Playing… %s"
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    d = json.load(f)
+print(d.get("mpv_osd_playing") or d.get("mpv_osd_loading") or "Playing… %s")
+PY
+)"
+    fi
+  fi
+  STARTUP_OSD="$(osd_playing_message "$template" "$TITLE")"
+fi
+
+mpv "${ARGS[@]}" </dev/null &
+MPV_PID=$!
+
+if [[ -n "$STARTUP_OSD" && -n "$IPC_SOCK" ]] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$IPC_SOCK" "$STARTUP_OSD" "$SEC" <<'PY' &
+import json, socket, sys, time
+sock_path, text, sec = sys.argv[1], sys.argv[2], int(sys.argv[3] or "10")
+dur_ms = max(sec, 1) * 1000
+for _ in range(60):
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(0.15)
+        s.connect(sock_path)
+        req = json.dumps({"request_id": 2, "command": ["show-text", text, dur_ms, 0]}) + "\n"
+        s.sendall(req.encode())
+        s.close()
+        break
+    except OSError:
+        time.sleep(0.1)
+PY
+fi
+
+wait_code=0
+use_watchdog=0
+if [[ "$SEC" -gt 0 && -n "$IPC_SOCK" ]] && load_watchdog_enabled && command -v python3 >/dev/null 2>&1; then
+  use_watchdog=1
+fi
+
+if [[ "$use_watchdog" -eq 1 ]]; then
+  if ! python3 - "$MPV_PID" "$IPC_SOCK" "$SEC" <<'PY'
+import json, socket, subprocess, sys, time
+
+pid = int(sys.argv[1])
+sock_path = sys.argv[2]
+sec = int(sys.argv[3])
+
+def mpv_alive():
+    try:
+        subprocess.check_call(["kill", "-0", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+def ipc_time_pos():
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(0.12)
+        s.connect(sock_path)
+        req = json.dumps({"request_id": 1, "command": ["get_property", "time-pos"]}) + "\n"
+        s.sendall(req.encode())
+        s.settimeout(0.35)
+        buf = b""
+        while len(buf) < 65536:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+            if b"\n" in buf:
+                break
+        s.close()
+        for line in buf.splitlines():
+            msg = json.loads(line)
+            if msg.get("request_id") == 1:
+                return msg.get("error") == "success" and msg.get("data") is not None
+    except (OSError, json.JSONDecodeError, ValueError):
+        pass
+    return False
+
+deadline = time.time() + sec
+ipc_ok = False
+while mpv_alive():
+    if ipc_time_pos():
+        sys.exit(0)
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(0.05)
+        s.connect(sock_path)
+        s.close()
+        ipc_ok = True
+    except OSError:
+        pass
+    if time.time() >= deadline:
+        if ipc_ok:
+            subprocess.call(["kill", str(pid)])
+            time.sleep(0.2)
+        sys.exit(1 if ipc_ok else 0)
+    time.sleep(0.2)
+sys.exit(0)
+PY
+  then
+    wait_code=1
+    fail "The stream did not start within ${SEC} seconds."
+  fi
+fi
+
+if ! wait "$MPV_PID"; then
+  wait_code=1
+  fail "Playback ended with an error."
+fi
+
+exit "$wait_code"

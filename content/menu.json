@@ -1,0 +1,89 @@
+{
+  "title": "Пошук відео",
+  "icon": "images/icons/menu-root.jpg",
+  "type": "navigation",
+  "background": "#0c0c0c",
+  "backgroundImage": "images/backgrounds/menu-root.jpg",
+  "color": "#e8e8ec",
+  "active": "#48c774",
+  "items": [
+    {
+      "title": "NES games",
+      "subtitle": "RetroArch · TV remote keys",
+      "icon": "images/icons/nes-menu.jpg",
+      "url": "nes/menu.json"
+    },
+    {
+      "title": "YouTube приклади",
+      "subtitle": "mpv + yt-dlp · перевірка YouTube",
+      "icon": "images/icons/youtube-menu.jpg",
+      "url": "youtube/menu.json"
+    },
+    {
+      "title": "Test clips submenu",
+      "subtitle": "content/menu-sub.json",
+      "icon": "images/icons/menu-sub.jpg",
+      "url": "menu-sub.json"
+    },
+    {
+      "title": "Big Buck Bunny (10s)",
+      "subtitle": "Test clip · 720p",
+      "icon": "images/icons/big-buck-bunny.jpg",
+      "url": "videos/big-buck-bunny-720.json"
+    },
+    {
+      "title": "Jellyfish (10s)",
+      "subtitle": "Test clip · 720p",
+      "icon": "images/icons/jellyfish.jpg",
+      "url": "videos/jellyfish-720.json"
+    },
+    {
+      "title": "Big Buck Bunny (AAC)",
+      "subtitle": "H.264 + AAC",
+      "icon": "images/icons/big-buck-bunny.jpg",
+      "url": "videos/big-buck-bunny-aac.json"
+    },
+    {
+      "title": "Tears of Steel (HLS VOD)",
+      "subtitle": "Unified Streaming demo",
+      "icon": "images/icons/tears-of-steel.jpg",
+      "url": "videos/tears-of-steel.json"
+    },
+    {
+      "title": "4K H.264 Sample",
+      "subtitle": "3840×2160",
+      "icon": "images/icons/sample-4k.jpg",
+      "url": "videos/sample-4k.json"
+    },
+    {
+      "title": "Mux Test Stream (HLS)",
+      "subtitle": "Live-style HLS",
+      "icon": "images/icons/mux-hls.jpg",
+      "url": "videos/mux-x36xhzz.json"
+    },
+    {
+      "title": "Apple BipBop (HLS)",
+      "subtitle": "Advanced HLS example",
+      "icon": "images/icons/apple-bipbop.jpg",
+      "url": "videos/apple-bipbop.json"
+    },
+    {
+      "title": "Nashnet Stream 228.0.2.45",
+      "subtitle": "Multicast HLS",
+      "icon": "images/icons/nashnet.jpg",
+      "url": "videos/nashnet-228-0-2-45.json"
+    },
+    {
+      "title": "Nashnet Stream 228.0.2.141",
+      "subtitle": "Multicast HLS",
+      "icon": "images/icons/nashnet.jpg",
+      "url": "videos/nashnet-228-0-2-141.json"
+    },
+    {
+      "title": "Nashnet Stream 228.0.2.41",
+      "subtitle": "Multicast HLS",
+      "icon": "images/icons/nashnet.jpg",
+      "url": "videos/nashnet-228-0-2-41.json"
+    }
+  ]
+}
