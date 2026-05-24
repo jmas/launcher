@@ -1,4 +1,4 @@
-module fast-ui-test
+module launcher-test
 
 go 1.24.4
 
