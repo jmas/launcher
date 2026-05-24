@@ -6,6 +6,8 @@
 #   keyboard — arrows, Z/A, X/B, Enter start, RShift select, Esc quit (fceux-style)
 #   tv       — arrows, Enter=A, Space=B, KpEnter start (IR remote / launcher keys)
 # Env: NES_EMULATOR=auto|retroarch|fceux, NES_RETROARCH_CORE=path, NES_EXTRA_ARGS=…
+#      NES_SAVE_STATE=1|0 — auto save/load last in-game snapshot (RetroArch only; default on)
+#      NES_SAVE_DIR=path — override savestate/sram directory (default: $TMPDIR/launcher/nes-saves)
 # Descriptor: set "downloadable": true to fetch "url" into a temp file before this script runs (launcher).
 set -euo pipefail
 
@@ -145,10 +147,27 @@ if [[ "$NES_INSTALL_CORE" -eq 0 ]]; then
   fi
 fi
 
-# --- RetroArch keyboard / TV input (NES_INPUT) ---
-write_retroarch_input_cfg() {
+# --- RetroArch config (input, notifications, optional save state) ---
+nes_save_state_enabled() {
+  local v="${NES_SAVE_STATE:-1}"
+  v="$(echo "$v" | tr '[:upper:]' '[:lower:]')"
+  case "$v" in
+    0|false|no|off) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+retroarch_saves_dir() {
+  if [[ -n "${NES_SAVE_DIR:-}" ]]; then
+    echo "${NES_SAVE_DIR}"
+    return
+  fi
+  echo "${TMPDIR:-/tmp}/launcher/nes-saves"
+}
+
+write_retroarch_cfg() {
   local out="$1"
-  local profile
+  local profile saves_dir
   profile="$(echo "${NES_INPUT:-keyboard}" | tr '[:upper:]' '[:lower:]')"
   {
     cat <<'EOF'
@@ -174,6 +193,18 @@ input_screenshot = "nul"
 input_reset = "nul"
 input_rewind = "nul"
 EOF
+    if nes_save_state_enabled; then
+      saves_dir="$(retroarch_saves_dir)"
+      mkdir -p "${saves_dir}/states" "${saves_dir}/sram"
+      cat <<EOF
+# Resume where you left off: snapshot on quit, reload on next launch.
+savestate_auto_save = "true"
+savestate_auto_load = "true"
+savestate_directory = "${saves_dir}/states"
+savefile_directory = "${saves_dir}/sram"
+autosave_interval = "10"
+EOF
+    fi
     case "$profile" in
       tv)
         cat <<'EOF'
@@ -331,7 +362,7 @@ run_retroarch() {
   core="$(ensure_retroarch_core)" || fail "RetroArch NES core not found (could not download). Open RetroArch → Online Updater → Core Downloader, or run: runners/nes_game.sh --install-core"
 
   INPUT_CFG="$(mktemp "${TMPDIR:-/tmp}/nes-launcher-ra.XXXXXX.cfg")"
-  write_retroarch_input_cfg "$INPUT_CFG"
+  write_retroarch_cfg "$INPUT_CFG"
 
   local -a ARGS=(--fullscreen -L "$core" "$ROM" --appendconfig "$INPUT_CFG")
   if [[ -n "${NES_EXTRA_ARGS:-}" ]]; then

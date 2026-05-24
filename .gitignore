@@ -1,7 +1,6 @@
 # Built launcher binary (build.sh) and default `go build` output (module name)
 /launcher
 /launcher-test
-/fast-ui-test
 
 # Download cache when running ./launcher from repo root
 /cache/

@@ -12,7 +12,7 @@ if [[ ! -x "$BIN" ]]; then
 fi
 
 # Larger UI (spacing, thumbnails, fonts). Override: LAUNCHER_UI_SCALE=1 ./run.sh
-export LAUNCHER_UI_SCALE="${LAUNCHER_UI_SCALE:-1.5}"
+export LAUNCHER_UI_SCALE="${LAUNCHER_UI_SCALE:-1.575}"
 export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
 

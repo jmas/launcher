@@ -14,12 +14,12 @@ func downloadCacheDir() string {
 		return d
 	}
 	if home, err := os.UserCacheDir(); err == nil && home != "" {
-		return filepath.Join(home, "fast-ui-launcher", "resources")
+		return filepath.Join(home, "launcher", "resources")
 	}
 	if exe, err := os.Executable(); err == nil {
 		return filepath.Join(filepath.Dir(exe), "cache", "resources")
 	}
-	return filepath.Join(os.TempDir(), "fast-ui-launcher-cache", "resources")
+	return filepath.Join(os.TempDir(), "launcher-cache", "resources")
 }
 
 func cacheFileNameForURL(rawURL string) string {
