@@ -43,6 +43,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			reloadFont()
 		}
 		f := fonts.Regular
+		itemTitleFont := fonts.Medium
 		titleFont := fonts.Title
 
 		lay := menuLayoutForScreen(sw, sh)
@@ -56,7 +57,14 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		listX := lay.M
 		listW := sw - 2*lay.M - lay.ScrollBarW - lay.ScrollPad
 		thumbX := listX + lay.IdxW + lay.ColGap
-		textX := thumbX + lay.ThumbSize + lay.ColGap
+		maxThumbW := lay.ThumbSize
+		for _, it := range items {
+			w, _ := iconThumbDimensions(lay, menuItemIconAspect(menu, it))
+			if w > maxThumbW {
+				maxThumbW = w
+			}
+		}
+		textX := thumbX + maxThumbW + lay.ColGap
 		textW := listW - (textX - listX)
 		if textW < 40 {
 			textW = 40
@@ -140,8 +148,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		if lastVis >= n {
 			lastVis = n - 1
 		}
-		icons.SetCornerBakePx(lay.ThumbSize, lay.ThumbSize)
-		icons.Poll(*menu, menuSource, firstVis, lastVis)
+		icons.Poll(*menu, menuSource, lay, firstVis, lastVis)
 		backdrop.Poll(menuSource, menu.BackgroundImage)
 
 		dt := menuFrameDT()
@@ -164,7 +171,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		if backdrop.OK {
 			bgTint := rl.White
 			bgTint.A = uint8(menu.backgroundImageOpacity() * 255)
-			drawTextureCover(backdrop.Tex, sw, sh, bgTint)
+			drawTextureCover(backdrop.Tex, sw, sh, bgTint, backdrop.zoomScale(dt))
 		}
 
 		// --- Заголовок плейлиста: та сама сітка, що в рядку списку (індекс / миниатюра / текст) ---
@@ -173,11 +180,19 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			titleText = ui.WindowTitle
 		}
 		titleText = truncateUITextToWidth(titleFont, titleText, lay.TitleFS, float32(textW))
-		countLine := truncateUITextToWidth(f, fmt.Sprintf(ui.ItemCountFmt, st.Sel+1, n), lay.SubtitleFS, float32(textW))
+		countPart := fmt.Sprintf(ui.ItemCountFmt, st.Sel+1, n)
+		headerSub := strings.TrimSpace(menu.Subtitle)
+		secondLine := countPart
+		if headerSub != "" {
+			secondLine = headerSub + " · " + countPart
+		}
+		countLine := truncateUITextToWidth(f, secondLine, lay.SubtitleFS, float32(textW))
 		headerRowY := headerY + scaleU32(lay.S, 18)
-		thumbY := headerRowY + (lay.RowH-lay.ThumbSize)/2
+		hdrSize := lay.ThumbSize
+		hdrX := thumbX + maxThumbW - hdrSize
+		thumbY := headerRowY + (lay.RowH-hdrSize)/2
 		hdrBorder, hdrBorderPx := iconBorderForTheme(theme, false, 0, lay.S)
-		drawRoundedIcon(thumbX, thumbY, lay.ThumbSize, RoundedIconOpts{
+		drawRoundedIcon(hdrX, thumbY, hdrSize, hdrSize, RoundedIconOpts{
 			Tex:         icons.Title,
 			HaveTex:     icons.TitleOK,
 			Placeholder: placeholderPosterColor(theme.BG),
@@ -224,7 +239,10 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			}
 
 			it := items[i]
-			thumbY := rowY + (lay.RowH-lay.ThumbSize)/2
+			itemAspect := icons.ItemAspect(i)
+			thumbW, thumbH := iconThumbDimensions(lay, itemAspect)
+			thumbY := rowY + (lay.RowH-thumbH)/2
+			rowTextX := thumbX + thumbW + lay.ColGap
 
 			// Індекс (активний — зелений, інші — сірий)
 			idx := fmt.Sprintf("%d", i+1)
@@ -234,12 +252,12 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			idxCol := theme.TextMuted
 			if i == st.Sel {
 				idxCol = theme.Active
-				idxCol.A = uint8(lerpF32(180, 255, pulse))
+				idxCol.A = uint8(lerpF32(themeSelectedPulseAlphaMin(), 255, pulse))
 			}
 			drawUIText(f, idx, idxX, idxY, lay.IdxFS, idxCol)
 
 			borderCol, borderPx := iconBorderForTheme(theme, i == st.Sel, pulse, lay.S)
-			drawRoundedIcon(thumbX, thumbY, lay.ThumbSize, RoundedIconOpts{
+			drawRoundedIcon(thumbX, thumbY, thumbW, thumbH, RoundedIconOpts{
 				Tex:         icons.Items[i],
 				HaveTex:     icons.ItemsOK[i],
 				Placeholder: placeholderPosterColor(theme.BG),
@@ -250,7 +268,11 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			})
 
 			// Текст: назва + підзаголовок
-			itemTitle := truncateUITextToWidth(f, menuItemTitleForDraw(it.Title), lay.TitleFS, float32(textW))
+			rowTextW := listW - (rowTextX - listX)
+			if rowTextW < 1 {
+				rowTextW = 1
+			}
+			itemTitle := truncateUITextToWidth(itemTitleFont, menuItemTitleForDraw(it.Title), lay.TitleFS, float32(rowTextW))
 			sub := strings.TrimSpace(it.Subtitle)
 			blockH := int32(lay.TitleFS)
 			if sub != "" {
@@ -267,11 +289,11 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			titleCol := theme.TextDim
 			if i == st.Sel {
 				titleCol = theme.Active
-				titleCol.A = uint8(lerpF32(180, 255, pulse))
+				titleCol.A = uint8(lerpF32(themeSelectedPulseAlphaMin(), 255, pulse))
 			}
-			drawUIText(f, itemTitle, textX, textBlockY, lay.TitleFS, titleCol)
+			drawUIText(itemTitleFont, itemTitle, rowTextX, textBlockY, lay.TitleFS, titleCol)
 			if sub != "" {
-				drawUIText(f, sub, textX, textBlockY+int32(lay.TitleFS)+lay.TextGap, lay.SubtitleFS, theme.TextMuted)
+				drawUIText(f, sub, rowTextX, textBlockY+int32(lay.TitleFS)+lay.TextGap, lay.SubtitleFS, theme.TextMuted)
 			}
 		}
 		rl.EndScissorMode()

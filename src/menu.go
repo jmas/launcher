@@ -13,17 +13,21 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// menuConfig — кореневе меню з menu.json (type: "navigation").
+const documentTypeMenu = "menu"
+
+// menuConfig — кореневе меню з menu.json (type: "menu").
 type menuConfig struct {
 	Title      string     `json:"title"`
+	Subtitle   string     `json:"subtitle"` // optional header line before item counter
 	Icon       string     `json:"icon"`
 	Type       string     `json:"type"`
 	Background      string     `json:"background"`      // #RGB або #RRGGBB
 	BackgroundImage   string  `json:"backgroundImage"`   // URL або шлях до файлу (cover)
-	BackgroundOpacity float64 `json:"backgroundOpacity"` // 0…1, прозорість зображення (за замовч. 0.42)
+	BackgroundOpacity float64 `json:"backgroundOpacity"` // 0…1, непрозорість backgroundImage (за замовч. 0.68; див. LAUNCHER_BG_OPACITY)
 	Color             string  `json:"color"`             // основний колір тексту
-	Active string     `json:"active"` // акцент: індекс, рамка миниатюри
-	Items  []menuItem `json:"items"`
+	Active     string     `json:"active"`     // акцент: індекс, рамка миниатюри
+	IconAspect string     `json:"iconAspect"` // default item thumb ratio: square, 16:9, 4:3, original, W:H
+	Items      []menuItem `json:"items"`
 }
 
 // menuTheme — кольори UI з menu.json (і значення за замовчуванням).
@@ -51,6 +55,7 @@ const (
 	themeOpIconBorder  = 0.38
 	themeOpScrollTrack = 0.18
 	themeOpScrollThumb = 0.48
+	themeSelTextAlphaMin = float32(180) // пульс виділеного тексту/індексу (0…255)
 )
 
 func colorAlpha(base rl.Color, opacity float32) rl.Color {
@@ -64,17 +69,38 @@ func colorAlpha(base rl.Color, opacity float32) rl.Color {
 	return base
 }
 
+func themeSelectedPulseAlphaMin() float32 {
+	if op, ok := uiSoftOpacityFromEnv(); ok {
+		return op * 255
+	}
+	return themeSelTextAlphaMin
+}
+
 func applyColorTheme(t *menuTheme, base rl.Color) {
 	t.Text = base
 	t.Text.A = 255
-	t.TextMuted = colorAlpha(base, themeOpMuted)
-	t.TextDim = colorAlpha(base, themeOpDim)
-	t.Footer = colorAlpha(base, themeOpFooter)
-	t.RowActive = colorAlpha(base, themeOpRowActive)
-	t.Separator = colorAlpha(base, themeOpSeparator)
-	t.IconBorder = colorAlpha(base, themeOpIconBorder)
-	t.ScrollTrack = colorAlpha(base, themeOpScrollTrack)
-	t.ScrollThumb = colorAlpha(base, themeOpScrollThumb)
+	if op, ok := uiSoftOpacityFromEnv(); ok {
+		t.TextMuted = colorAlpha(base, op)
+		t.TextDim = colorAlpha(base, op)
+		t.Footer = colorAlpha(base, op)
+		t.ScrollThumb = colorAlpha(base, op)
+	} else {
+		t.TextMuted = colorAlpha(base, themeOpMuted)
+		t.TextDim = colorAlpha(base, themeOpDim)
+		t.Footer = colorAlpha(base, themeOpFooter)
+		t.ScrollThumb = colorAlpha(base, themeOpScrollThumb)
+	}
+	if op, ok := uiSurfaceOpacityFromEnv(); ok {
+		t.RowActive = colorAlpha(base, op)
+		t.Separator = colorAlpha(base, op)
+		t.IconBorder = colorAlpha(base, op)
+		t.ScrollTrack = colorAlpha(base, op)
+	} else {
+		t.RowActive = colorAlpha(base, themeOpRowActive)
+		t.Separator = colorAlpha(base, themeOpSeparator)
+		t.IconBorder = colorAlpha(base, themeOpIconBorder)
+		t.ScrollTrack = colorAlpha(base, themeOpScrollTrack)
+	}
 }
 
 func defaultMenuTheme() menuTheme {
@@ -90,9 +116,12 @@ func (c menuConfig) backgroundImageOpacity() float32 {
 	if strings.TrimSpace(c.BackgroundImage) == "" {
 		return 1
 	}
+	if op, ok := backgroundImageOpacityFromEnv(); ok {
+		return op
+	}
 	op := float32(c.BackgroundOpacity)
 	if op <= 0 {
-		return 0.12
+		return defaultBackgroundImageOpacity
 	}
 	if op > 1 {
 		return 1
@@ -166,10 +195,11 @@ func colorBrighten(c rl.Color, delta uint8) rl.Color {
 }
 
 type menuItem struct {
-	Title    string `json:"title"`
-	Subtitle string `json:"subtitle"`
-	Icon     string `json:"icon"`
-	URL      string `json:"url"` // JSON descriptor; type у файлі → navigation або runners/<type>.sh
+	Title      string `json:"title"`
+	Subtitle   string `json:"subtitle"`
+	Icon       string `json:"icon"`
+	IconAspect string `json:"iconAspect"` // overrides menu iconAspect for this row
+	URL        string `json:"url"`        // JSON descriptor; type у файлі → menu або runners/<type>.sh
 }
 
 func menuDocumentKind(raw []byte) (string, error) {
@@ -189,9 +219,9 @@ func menuDocumentKind(raw []byte) (string, error) {
 	return t, nil
 }
 
-// validDocumentType — "navigation" або ідентифікатор runner (runners/<type>.sh).
+// validDocumentType — "menu" або ідентифікатор runner (runners/<type>.sh).
 func validDocumentType(t string) bool {
-	if t == "navigation" {
+	if t == documentTypeMenu {
 		return true
 	}
 	for _, r := range t {
@@ -204,7 +234,7 @@ func validDocumentType(t string) bool {
 }
 
 // resolveMenuLink завантажує JSON за url пункту.
-// Лаунчер обробляє лише type "navigation"; інші типи делегуються runners/<type>.sh.
+// Лаунчер обробляє лише type "menu"; інші типи делегуються runners/<type>.sh.
 func resolveMenuLink(currentSource, ref string) (kind string, nav menuConfig, docPath string, resolved string, err error) {
 	resolved = resolveMenuSource(currentSource, ref)
 	if resolved == "" {
@@ -219,12 +249,12 @@ func resolveMenuLink(currentSource, ref string) (kind string, nav menuConfig, do
 		return "", menuConfig{}, "", resolved, fmt.Errorf("%s: %w", resolved, docErr)
 	}
 	switch docKind {
-	case "navigation":
+	case documentTypeMenu:
 		nav, err = parseMenuConfig(raw, resolved)
 		if err != nil {
 			return "", menuConfig{}, "", resolved, err
 		}
-		return "navigation", nav, "", resolved, nil
+		return documentTypeMenu, nav, "", resolved, nil
 	default:
 		return docKind, menuConfig{}, resolved, resolved, nil
 	}
@@ -247,7 +277,7 @@ type menuNavEntry struct {
 	st     launcherState
 }
 
-// menuNavigator — історія меню для type: "navigation" (Esc/← на вкладених рівнях).
+// menuNavigator — історія меню для type: "menu" (Esc/← на вкладених рівнях).
 type menuNavigator struct {
 	entries []menuNavEntry
 }
@@ -361,13 +391,6 @@ func (n *menuNavigator) ReloadCurrent() error {
 
 const iconSlotTitle = -1
 
-type iconReadyMsg struct {
-	slot int // iconSlotTitle або індекс пункту
-	url  string
-	data []byte
-	gen  uint64
-}
-
 func resolveImageSource(menuSource, ref string) string {
 	ref = strings.TrimSpace(ref)
 	if ref == "" || isRemoteSource(ref) {
@@ -384,20 +407,25 @@ type menuIcons struct {
 	ItemsOK []bool
 
 	readyCh      chan iconReadyMsg
-	queued       map[string]struct{}
+	slotsBySrc   map[string][]int
+	slotsByDesc  map[string][]int
+	loading      map[string]struct{}
+	loadedData   map[string][]byte
+	itemAspects  []IconAspect
 	gen          uint64
-	cornerBakePx int32 // сторона квадрата для альфа-маски кутів (≈ розмір на екрані)
+	cornerBakePx int32 // bake long edge ≈ 2× thumb (see iconBakeBasePx)
 }
 
 func newMenuIcons(itemCount int) *menuIcons {
-	return &menuIcons{
-		Items:   make([]rl.Texture2D, itemCount),
-		ItemsOK: make([]bool, itemCount),
+	m := &menuIcons{
+		Items:        make([]rl.Texture2D, itemCount),
+		ItemsOK:      make([]bool, itemCount),
 		readyCh:      make(chan iconReadyMsg, itemCount+4),
-		queued:       make(map[string]struct{}),
 		gen:          1,
 		cornerBakePx: 144, // 2× базовий thumb до першого menuLayout
 	}
+	m.resetIconLoads()
+	return m
 }
 
 // SetCornerBakePx — підігнати радіус заокруглення текстури під поточний розмір іконки на екрані.
@@ -422,7 +450,7 @@ func (m *menuIcons) unload() {
 			m.ItemsOK[i] = false
 		}
 	}
-	m.queued = make(map[string]struct{})
+	m.resetIconLoads()
 	for {
 		select {
 		case <-m.readyCh:
@@ -432,35 +460,14 @@ func (m *menuIcons) unload() {
 	}
 }
 
-func (m *menuIcons) queueDownload(menuSource, ref string, slot int) {
-	ref = strings.TrimSpace(ref)
-	if ref == "" {
-		return
-	}
-	src := resolveImageSource(menuSource, ref)
-	if _, ok := m.queued[src]; ok {
-		return
-	}
-	m.queued[src] = struct{}{}
-	gen := m.gen
-	ch := m.readyCh
-	go func() {
-		data, ok := loadImageBytes(src)
-		if !ok {
-			data = nil
-		}
-		msg := iconReadyMsg{slot: slot, url: ref, data: data, gen: gen}
-		select {
-		case ch <- msg:
-		default:
-		}
-	}()
-}
-
 // Poll завершує завантаження на головному потоці; спочатку видимі рядки, потім решта.
-func (m *menuIcons) Poll(cfg menuConfig, menuSource string, firstVisible, lastVisible int) {
+func (m *menuIcons) Poll(cfg menuConfig, menuSource string, lay menuLayout, firstVisible, lastVisible int) {
+	menu := &cfg
+	m.ensureItemAspects(len(cfg.Items))
+	hdrAspect := IconAspectSquare()
+	hdrBake := iconBakeBasePx(lay, hdrAspect)
 	if icon := strings.TrimSpace(cfg.Icon); icon != "" {
-		m.queueDownload(menuSource, icon, iconSlotTitle)
+		m.queueIconRef(menuSource, icon, iconSlotTitle, hdrAspect, hdrBake)
 	}
 	if firstVisible < 0 {
 		firstVisible = 0
@@ -468,11 +475,16 @@ func (m *menuIcons) Poll(cfg menuConfig, menuSource string, firstVisible, lastVi
 	if lastVisible >= len(cfg.Items) {
 		lastVisible = len(cfg.Items) - 1
 	}
+	queueItem := func(i int, it menuItem) {
+		asp := menuItemIconAspect(menu, it)
+		m.itemAspects[i] = asp
+		m.queueMenuItemIcon(menu, menuSource, it, i, asp, iconBakeBasePx(lay, asp))
+	}
 	for i := firstVisible; i <= lastVisible; i++ {
-		m.queueDownload(menuSource, cfg.Items[i].Icon, i)
+		queueItem(i, cfg.Items[i])
 	}
 	for i, it := range cfg.Items {
-		m.queueDownload(menuSource, it.Icon, i)
+		queueItem(i, it)
 	}
 	for {
 		select {
@@ -480,30 +492,7 @@ func (m *menuIcons) Poll(cfg menuConfig, menuSource string, firstVisible, lastVi
 			if msg.gen != m.gen {
 				continue
 			}
-			if len(msg.data) == 0 {
-				continue
-			}
-			tex, ok := textureFromImageBytes(msg.url, msg.data, true, m.cornerBakePx)
-			if !ok {
-				continue
-			}
-			if msg.slot == iconSlotTitle {
-				if m.TitleOK {
-					rl.UnloadTexture(m.Title)
-				}
-				m.Title = tex
-				m.TitleOK = true
-				continue
-			}
-			if msg.slot < 0 || msg.slot >= len(m.Items) {
-				rl.UnloadTexture(tex)
-				continue
-			}
-			if m.ItemsOK[msg.slot] {
-				rl.UnloadTexture(m.Items[msg.slot])
-			}
-			m.Items[msg.slot] = tex
-			m.ItemsOK[msg.slot] = true
+			m.handleIconReady(msg)
 		default:
 			return
 		}
@@ -515,8 +504,8 @@ func parseMenuConfig(raw []byte, source string) (menuConfig, error) {
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		return menuConfig{}, fmt.Errorf("menu %q: %w", source, err)
 	}
-	if t := strings.ToLower(strings.TrimSpace(cfg.Type)); t != "" && t != "navigation" {
-		return menuConfig{}, fmt.Errorf("menu %q: type must be \"navigation\"", source)
+	if t := strings.ToLower(strings.TrimSpace(cfg.Type)); t != "" && t != documentTypeMenu {
+		return menuConfig{}, fmt.Errorf("menu %q: type must be %q", source, documentTypeMenu)
 	}
 	if len(cfg.Items) == 0 {
 		return menuConfig{}, fmt.Errorf("menu %q: no items", source)
@@ -574,6 +563,11 @@ type backdropReadyMsg struct {
 	gen    uint64
 }
 
+const (
+	backdropZoomStart = 1.08 // початковий масштаб при вході в меню (як zoom-out на macOS)
+	backdropZoomSpeed = 7.5  // швидкість ease-out до 1.0
+)
+
 // menuBackdrop — фонове зображення екрана (ліниве завантаження).
 type menuBackdrop struct {
 	Tex     rl.Texture2D
@@ -582,6 +576,20 @@ type menuBackdrop struct {
 	source  string
 	started bool
 	gen     uint64
+	zoomT   float32 // 0…1, анімація масштабу після завантаження / зміни меню
+}
+
+// zoomScale returns cover zoom for the current frame (1 = settled).
+func (b *menuBackdrop) zoomScale(dt float32) float32 {
+	if !b.OK {
+		return 1
+	}
+	b.zoomT = lerpF32(b.zoomT, 1, min(1, backdropZoomSpeed*dt))
+	return lerpF32(backdropZoomStart, 1, smoothStepF32(b.zoomT))
+}
+
+func (b *menuBackdrop) resetZoomAnim() {
+	b.zoomT = 0
 }
 
 func newMenuBackdrop() *menuBackdrop {
@@ -619,8 +627,9 @@ func (b *menuBackdrop) Poll(menuSource, ref string) {
 		b.source = ref
 		gen := b.gen
 		ch := b.readyCh
+		sw, sh := screenSize()
 		go func() {
-			data, ok := loadImageBytes(source)
+			data, ok := loadPreparedBackdropBytes(source, sw, sh)
 			if !ok {
 				data = nil
 			}
@@ -647,6 +656,7 @@ func (b *menuBackdrop) Poll(menuSource, ref string) {
 		}
 		b.Tex = tex
 		b.OK = true
+		b.resetZoomAnim()
 	default:
 	}
 }

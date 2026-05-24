@@ -1,57 +1,70 @@
 {
-  "title": "NES games",
-  "icon": "../images/icons/nes-menu.jpg",
-  "type": "navigation",
-  "background": "#1a1028",
+  "title": "Ретро-ігри",
+  "subtitle": "Домашні ігри для класичної приставки",
+  "icon": "../images/icons/games.png",
+  "type": "menu",
+  "background": "#01020B",
   "backgroundImage": "../images/backgrounds/nes-menu.jpg",
   "color": "#e8e8ec",
-  "active": "#7c5cff",
+  "active": "#00e676",
   "items": [
     {
       "title": "Flappy Paratroopa",
-      "subtitle": "Z = A · X = B · Enter = start · Esc = menu",
+      "subtitle": "Пролітай між перешкодами — проста аркада",
       "icon": "../images/icons/mario.jpg",
       "url": "mario.json"
     },
     {
       "title": "Nova the Squirrel",
-      "subtitle": "Platformer · copy enemy abilities",
+      "subtitle": "Пригоди білки з платформами та секретами",
       "icon": "../images/icons/nova.jpg",
       "url": "nova.json"
     },
     {
       "title": "Böbl",
-      "subtitle": "Water metroidvania · Morphcat homebrew",
+      "subtitle": "Підводні лабіринти та дослідження",
       "icon": "../images/icons/bobl.jpg",
       "url": "bobl.json"
     },
     {
       "title": "Micro Mages",
-      "subtitle": "1–4 player platformer · Morphcat Games",
+      "subtitle": "Платформер для одного або кількох гравців",
       "icon": "../images/icons/micro-mages.jpg",
       "url": "micro-mages.json"
     },
     {
       "title": "JezNES",
-      "subtitle": "Puzzle · MIT homebrew",
+      "subtitle": "Головоломки з блоками та фігурами",
       "icon": "../images/icons/jeznes.jpg",
       "url": "jeznes.json"
     },
     {
-      "title": "openNES Snake",
-      "subtitle": "Classic snake · zlib license",
+      "title": "Super Tilt Bro",
+      "subtitle": "Бійки на платформах на двох гравців",
+      "icon": "../images/icons/super-tilt-bro.jpg",
+      "url": "super-tilt-bro.json"
+    },
+    {
+      "title": "Famidash",
+      "subtitle": "Швидкі рівні — стрибай і не вдаряйся",
+      "icon": "../images/icons/famidash.jpg",
+      "url": "famidash.json"
+    },
+    {
+      "title": "Змійка",
+      "subtitle": "Класична гра: рости й не врізайся в себе",
       "icon": "../images/icons/snake.jpg",
       "url": "snake.json"
     },
     {
-      "title": "openNES Snake (remote)",
-      "subtitle": "ROM from GitHub · download test",
+      "title": "Змійка — швидкий старт",
+      "subtitle": "Та сама гра, починається одразу після вибору",
       "icon": "../images/icons/snake.jpg",
       "url": "remote-snake.json"
     },
     {
-      "title": "Nova (remote ROM)",
-      "subtitle": "ROM from GitHub · no local roms/ copy",
+      "title": "Nova — швидкий старт",
+      "subtitle": "Та сама пригода білки, без попередньої установки",
       "icon": "../images/icons/nova.jpg",
       "url": "remote-nova.json"
     }

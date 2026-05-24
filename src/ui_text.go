@@ -12,6 +12,9 @@ import (
 //go:embed fonts/Inter-Regular.ttf
 var interTTF []byte
 
+//go:embed fonts/Inter-Medium.ttf
+var interMediumTTF []byte
+
 //go:embed fonts/Inter-Bold.ttf
 var interBoldTTF []byte
 
@@ -58,8 +61,10 @@ func loadInterFont(ttf []byte, rasterPx int32) (font rl.Font, unload bool) {
 // menuUIFonts — Regular для списку; Title (Inter Bold) для заголовка плейлиста.
 type menuUIFonts struct {
 	Regular    rl.Font
+	Medium     rl.Font
 	Title      rl.Font
 	unloadReg  bool
+	unloadMed  bool
 	unloadBold bool
 }
 
@@ -67,6 +72,10 @@ func (m *menuUIFonts) unload() {
 	if m.unloadBold {
 		rl.UnloadFont(m.Title)
 		m.unloadBold = false
+	}
+	if m.unloadMed {
+		rl.UnloadFont(m.Medium)
+		m.unloadMed = false
 	}
 	if m.unloadReg {
 		rl.UnloadFont(m.Regular)
@@ -77,7 +86,15 @@ func (m *menuUIFonts) unload() {
 func (m *menuUIFonts) load(rasterPx int32) {
 	m.unload()
 	m.Regular, m.unloadReg = loadInterFont(interTTF, rasterPx)
+	m.Medium = m.Regular
 	m.Title = m.Regular
+	if len(interMediumTTF) > 0 {
+		med, ok := loadInterFont(interMediumTTF, rasterPx)
+		if ok {
+			m.Medium = med
+			m.unloadMed = true
+		}
+	}
 	if len(interBoldTTF) == 0 {
 		return
 	}

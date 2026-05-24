@@ -53,38 +53,129 @@ func textureCornerRadiusPx(side int32) int32 {
 	return r
 }
 
-// imageCropSquareCenter — центр-кроп до квадрата (іконки не деформуються при малюванні).
+// imageCropSquareCenter — center cover-crop to a square (e.g. 16:9 YouTube thumbs → square, no stretch).
 func imageCropSquareCenter(img *rl.Image) {
-	w, h := img.Width, img.Height
-	if w <= 0 || h <= 0 || w == h {
-		return
-	}
-	side := min(w, h)
-	rl.ImageCrop(img, rl.NewRectangle(float32((w-side)/2), float32((h-side)/2), float32(side), float32(side)))
+	imageCropAspectCover(img, 1, 1)
 }
 
-// prepareIconImage — квадрат + розмір під UI; радіус кутів = той самий % що на екрані.
-func prepareIconImage(img *rl.Image, bakeSide int32) {
-	rl.ImageFormat(img, rl.UncompressedR8g8b8a8)
-	imageCropSquareCenter(img)
-	side := img.Width
-	if bakeSide > 0 {
-		if bakeSide < 32 {
-			bakeSide = 32
-		}
-		if bakeSide > textureMaxDimForRounding {
-			bakeSide = textureMaxDimForRounding
-		}
-		if side != bakeSide {
-			rl.ImageResize(img, bakeSide, bakeSide)
-			side = bakeSide
-		}
-	} else if side > textureMaxDimForRounding {
-		rl.ImageResize(img, textureMaxDimForRounding, textureMaxDimForRounding)
-		side = textureMaxDimForRounding
+// imageCropAspectCover center-crops image to target width:height (cover, no stretch).
+func imageCropAspectCover(img *rl.Image, aspectW, aspectH float32) {
+	if aspectW <= 0 || aspectH <= 0 {
+		return
 	}
-	r := textureCornerRadiusPx(side)
+	w, h := img.Width, img.Height
+	if w <= 0 || h <= 0 {
+		return
+	}
+	targetAR := aspectW / aspectH
+	srcAR := float32(w) / float32(h)
+	if srcAR > targetAR+0.0001 {
+		newW := float32(h) * targetAR
+		x := float32(w)/2 - newW/2
+		rl.ImageCrop(img, rl.NewRectangle(x, 0, newW, float32(h)))
+		return
+	}
+	if srcAR < targetAR-0.0001 {
+		newH := float32(w) / targetAR
+		y := float32(h)/2 - newH/2
+		rl.ImageCrop(img, rl.NewRectangle(0, y, float32(w), newH))
+	}
+}
+
+func squareTextureSourceRect(tex rl.Texture2D) rl.Rectangle {
+	tw, th := tex.Width, tex.Height
+	if tw <= 0 || th <= 0 {
+		return rl.Rectangle{}
+	}
+	if tw == th {
+		return rl.NewRectangle(0, 0, float32(tw), float32(th))
+	}
+	side := min(tw, th)
+	x := (tw - side) / 2
+	y := (th - side) / 2
+	return rl.NewRectangle(float32(x), float32(y), float32(side), float32(side))
+}
+
+// drawScaledTextureSquare draws a square region using a center crop (never stretches rectangles).
+func drawScaledTextureSquare(tex rl.Texture2D, x, y, size int32, tint rl.Color) {
+	if size <= 0 || tex.Width <= 0 || tex.Height <= 0 {
+		return
+	}
+	src := squareTextureSourceRect(tex)
+	dst := rl.NewRectangle(float32(x), float32(y), float32(size), float32(size))
+	rl.DrawTexturePro(tex, src, dst, rl.Vector2{}, 0, tint)
+}
+
+func iconBakeDimensions(bakeBase int32, aspect IconAspect) (outW, outH int32) {
+	if bakeBase < 32 {
+		bakeBase = 32
+	}
+	if bakeBase > textureMaxDimForRounding {
+		bakeBase = textureMaxDimForRounding
+	}
+	if aspect.IsOriginal() {
+		return bakeBase, bakeBase
+	}
+	if aspect.W >= aspect.H {
+		outW = bakeBase
+		outH = int32(float32(bakeBase)*aspect.H/aspect.W + 0.5)
+	} else {
+		outH = bakeBase
+		outW = int32(float32(bakeBase)*aspect.W/aspect.H + 0.5)
+	}
+	if outW < 1 {
+		outW = 1
+	}
+	if outH < 1 {
+		outH = 1
+	}
+	return outW, outH
+}
+
+func imageScaleMaxEdge(img *rl.Image, maxEdge int32) {
+	w, h := img.Width, img.Height
+	if w <= 0 || h <= 0 || maxEdge <= 0 {
+		return
+	}
+	if w <= maxEdge && h <= maxEdge {
+		return
+	}
+	var nw, nh int32
+	if w >= h {
+		nw = maxEdge
+		nh = int32(float32(h)*float32(maxEdge)/float32(w) + 0.5)
+	} else {
+		nh = maxEdge
+		nw = int32(float32(w)*float32(maxEdge)/float32(h) + 0.5)
+	}
+	if nw < 1 {
+		nw = 1
+	}
+	if nh < 1 {
+		nh = 1
+	}
+	rl.ImageResize(img, nw, nh)
+}
+
+// prepareIconImageForAspect crops (cover), resizes, and rounds corners for menu icons.
+func prepareIconImageForAspect(img *rl.Image, bakeBase int32, aspect IconAspect) {
+	rl.ImageFormat(img, rl.UncompressedR8g8b8a8)
+	if aspect.IsOriginal() {
+		imageScaleMaxEdge(img, bakeBase)
+	} else {
+		imageCropAspectCover(img, aspect.W, aspect.H)
+		outW, outH := iconBakeDimensions(bakeBase, aspect)
+		if img.Width != outW || img.Height != outH {
+			rl.ImageResize(img, outW, outH)
+		}
+	}
+	r := textureCornerRadiusPx(min(img.Width, img.Height))
 	imageApplyRoundedCorners(img, r)
+}
+
+// prepareIconImage — square menu icon (legacy helper).
+func prepareIconImage(img *rl.Image, bakeSide int32) {
+	prepareIconImageForAspect(img, bakeSide, IconAspectSquare())
 }
 
 func textureFromImageBytes(url string, data []byte, roundCorners bool, bakeSide int32) (rl.Texture2D, bool) {
@@ -94,7 +185,7 @@ func textureFromImageBytes(url string, data []byte, roundCorners bool, bakeSide 
 			continue
 		}
 		if roundCorners {
-			prepareIconImage(img, bakeSide)
+			prepareIconImageForAspect(img, bakeSide, IconAspectSquare())
 		}
 		tex := rl.LoadTextureFromImage(img)
 		rl.UnloadImage(img)
@@ -343,48 +434,50 @@ func drawModalDialog(sw, sh int32, lay menuLayout, theme menuTheme, dlg modalDia
 	}
 }
 
-// drawRoundedIcon — квадратна іконка; рамка й зображення з узгодженими радіусами кутів.
-func drawRoundedIcon(x, y, size int32, opts RoundedIconOpts) {
-	if size <= 0 {
+// drawRoundedIcon — іконка з рамкою; w×h (зазвичай квадрат або 16:9 тощо).
+func drawRoundedIcon(x, y, w, h int32, opts RoundedIconOpts) {
+	if w <= 0 || h <= 0 {
 		return
 	}
 	ix, iy := x, y
-	isz := size
+	iw, ih := w, h
 	bw := opts.BorderPx
 	if bw <= 0 && opts.Border.A > 0 {
 		bw = iconBorderBasePx
 	}
 	if opts.Border.A > 0 && bw > 0 {
-		if bw*2 >= size {
-			bw = size/2 - 1
+		minSz := min(w, h)
+		if bw*2 >= minSz {
+			bw = minSz/2 - 1
 			if bw < 1 {
 				bw = 1
 			}
 		}
 		ix += bw
 		iy += bw
-		isz -= 2 * bw
-		if isz < 1 {
+		iw -= 2 * bw
+		ih -= 2 * bw
+		if iw < 1 || ih < 1 {
 			return
 		}
-		innerCorner := textureCornerRadiusPx(isz)
+		innerCorner := textureCornerRadiusPx(min(iw, ih))
 		outerCorner := innerCorner + bw
-		maxOuter := size / 2
+		maxOuter := min(w, h) / 2
 		if outerCorner > maxOuter {
 			outerCorner = maxOuter
 		}
-		drawRectRoundedXYWH(x, y, size, size, outerCorner, opts.Border)
+		drawRectRoundedXYWH(x, y, w, h, outerCorner, opts.Border)
 	}
-	innerCorner := textureCornerRadiusPx(isz)
+	innerCorner := textureCornerRadiusPx(min(iw, ih))
 	if opts.HaveTex {
 		tint := rl.White
 		if opts.Dim {
 			tint = opts.DimColor
 		}
-		drawScaledTexture(opts.Tex, ix, iy, isz, isz, tint)
+		drawScaledTexture(opts.Tex, ix, iy, iw, ih, tint)
 		return
 	}
-	drawRectRoundedXYWH(ix, iy, isz, isz, innerCorner, opts.Placeholder)
+	drawRectRoundedXYWH(ix, iy, iw, ih, innerCorner, opts.Placeholder)
 }
 
 func imageExtsForURL(u string) []string {
@@ -410,13 +503,18 @@ func drawScaledTexture(tex rl.Texture2D, x, y, w, h int32, tint rl.Color) {
 	rl.DrawTexturePro(tex, src, dst, rl.Vector2{}, 0, tint)
 }
 
-func drawTextureCover(tex rl.Texture2D, sw, sh int32, tint rl.Color) {
+// drawTextureCover draws tex to fill sw×sh (center crop). zoom > 1 enlarges the image (macOS-style menu transition).
+func drawTextureCover(tex rl.Texture2D, sw, sh int32, tint rl.Color, zoom ...float32) {
 	tw := float32(tex.Width)
 	th := float32(tex.Height)
 	if tw < 1 || th < 1 || sw <= 0 || sh <= 0 {
 		return
 	}
-	scale := max(float32(sw)/tw, float32(sh)/th)
+	z := float32(1)
+	if len(zoom) > 0 && zoom[0] > 0 {
+		z = zoom[0]
+	}
+	scale := max(float32(sw)/tw, float32(sh)/th) * z
 	dw := int32(tw*scale + 0.5)
 	dh := int32(th*scale + 0.5)
 	dx := (sw - dw) / 2

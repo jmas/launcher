@@ -9,22 +9,21 @@
 | Сутність | Що це | Навіщо |
 |----------|--------|--------|
 | **Лаунчер** | Програма `launcher` (екран Raylib) | Показує меню, читає JSON, викликає зовнішні програми |
-| **Меню** | JSON-файл з `type: "navigation"` | Один «екран» зі списком пунктів (заголовок, фон, кольори) |
+| **Меню** | JSON-файл з `type: "menu"` | Один «екран» зі списком пунктів (заголовок, фон, кольори) |
 | **Пункт меню** | Елемент у `items[]` | Те, що бачить користувач: назва + посилання `url` на **інший** JSON |
 | **Файл за `url`** | Завжди JSON | Лаунчер відкриває його і вирішує: це знову меню чи команда на запуск |
 | **Дескриптор** | JSON з `type`, напр. `video` або `nes_game` | Інструкція «що запустити»: посилання на відео, ROM, YouTube тощо |
 | **Runner** | Скрипт `runners/<type>.sh` | Запускає mpv, емулятор тощо; лаунчер лише передає йому готовий дескриптор |
 
-**Важливо:** у пункті меню **немає** поля «відкрити відео». Є лише `url` на JSON. Уже в тому JSON написано `type: "navigation"` (ще один список) або `type: "video"` (запуск плеєра).
+**Важливо:** у пункті меню **немає** поля «відкрити відео». Є лише `url` на JSON. Уже в тому JSON написано `type: "menu"` (ще один список) або `type: "video"` (запуск плеєра).
 
 Приклад ланцюжка:
 
 ```
-content/menu.json          → екран «Пошук відео»
-  пункт «NES games»
-    → content/nes/menu.json   → екран з іграми
-      пункт «Nova»
-        → content/nes/nova.json  → type: nes_game → runners/nes_game.sh → RetroArch
+content/menu.json              → головний екран (3 розділи)
+  «YouTube відео» → youtube/menu.json
+  «Відео»         → videos/menu.json → videos/*.json → runners/video.sh
+  «Ретро-ігри»    → nes/menu.json    → nes/*.json     → runners/nes_game.sh
 ```
 
 Тексти кнопок і помилок — у `langs/`, не в `content/`.
@@ -57,6 +56,7 @@ content/menu.json          → екран «Пошук відео»
 | `LAUNCHER_MENU` | кореневе меню, якщо немає argv[1] |
 | `LAUNCHER_LANG` | `uk` / `en` |
 | `LAUNCHER_UI_SCALE` | масштаб UI (TV) |
+| `LAUNCHER_BG_OPACITY` | непрозорість фону меню, 0…1 (перекриває `backgroundOpacity` у JSON) |
 | `LAUNCHER_CLOSE_BEFORE_RUNNER` | `1` — закрити вікно перед mpv |
 
 Повний список: `src/config.go`.

@@ -32,7 +32,7 @@ func TestOpenNavigationTruncatesToEarlierHistory(t *testing.T) {
 	sub := menuConfig{Title: "sub"}
 	deep := menuConfig{Title: "deep"}
 	nav := newMenuNavigator(root, "content/menu.json")
-	nav.Push(sub, "content/menu-sub.json")
+	nav.Push(sub, "content/videos/menu.json")
 	nav.Push(deep, "content/nes/menu.json")
 	if len(nav.entries) != 3 {
 		t.Fatalf("stack len = %d, want 3", len(nav.entries))
@@ -54,10 +54,10 @@ func TestOpenNavigationTruncatesToMiddleHistory(t *testing.T) {
 	sub := menuConfig{Title: "sub"}
 	deep := menuConfig{Title: "deep"}
 	nav := newMenuNavigator(root, "content/menu.json")
-	nav.Push(sub, "content/menu-sub.json")
+	nav.Push(sub, "content/videos/menu.json")
 	nav.Push(deep, "content/nes/menu.json")
-	if reused := nav.OpenNavigation(menuConfig{Title: "ignored"}, "content/menu-sub.json"); !reused {
-		t.Fatal("OpenNavigation(content/menu-sub.json) should reuse history")
+	if reused := nav.OpenNavigation(menuConfig{Title: "ignored"}, "content/videos/menu.json"); !reused {
+		t.Fatal("OpenNavigation(content/videos/menu.json) should reuse history")
 	}
 	if len(nav.entries) != 2 {
 		t.Fatalf("stack len = %d, want 2", len(nav.entries))
@@ -72,8 +72,8 @@ func TestOpenNavigationNoOpOnCurrentSource(t *testing.T) {
 	root := menuConfig{Title: "root"}
 	sub := menuConfig{Title: "sub"}
 	nav := newMenuNavigator(root, "content/menu.json")
-	nav.Push(sub, "content/menu-sub.json")
-	if reused := nav.OpenNavigation(menuConfig{Title: "new"}, "content/menu-sub.json"); !reused {
+	nav.Push(sub, "content/videos/menu.json")
+	if reused := nav.OpenNavigation(menuConfig{Title: "new"}, "content/videos/menu.json"); !reused {
 		t.Fatal("same source as current should count as reused history")
 	}
 	if len(nav.entries) != 2 || nav.Current().Title != "sub" {
@@ -91,7 +91,7 @@ func TestMenuNavigatorReloadCurrent(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(`{"title":"v1","type":"navigation","items":[{"title":"A","url":"a.json"}]}`)
+	write(`{"title":"v1","type":"menu","items":[{"title":"A","url":"a.json"}]}`)
 	cfg, err := loadMenuConfig(path)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestMenuNavigatorReloadCurrent(t *testing.T) {
 	nav := newMenuNavigator(cfg, path)
 	st := nav.CurrentState()
 	st.Sel = 0
-	write(`{"title":"v2","type":"navigation","items":[{"title":"B","url":"b.json"},{"title":"C","url":"c.json"}]}`)
+	write(`{"title":"v2","type":"menu","items":[{"title":"B","url":"b.json"},{"title":"C","url":"c.json"}]}`)
 	if err := nav.ReloadCurrent(); err != nil {
 		t.Fatalf("ReloadCurrent: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestMenuNavigatorReloadCurrent(t *testing.T) {
 		t.Fatalf("Sel = %d, want 0 (clamped)", st.Sel)
 	}
 	st.Sel = 5
-	write(`{"title":"v3","type":"navigation","items":[{"title":"Only","url":"x.json"}]}`)
+	write(`{"title":"v3","type":"menu","items":[{"title":"Only","url":"x.json"}]}`)
 	if err := nav.ReloadCurrent(); err != nil {
 		t.Fatalf("ReloadCurrent: %v", err)
 	}
@@ -127,8 +127,8 @@ func TestOpenNavigationPushesWhenNotInHistory(t *testing.T) {
 	root := menuConfig{Title: "root"}
 	sub := menuConfig{Title: "sub"}
 	nav := newMenuNavigator(root, "content/menu.json")
-	if reused := nav.OpenNavigation(sub, "content/menu-sub.json"); reused {
-		t.Fatal("OpenNavigation(content/menu-sub.json) should push")
+	if reused := nav.OpenNavigation(sub, "content/videos/menu.json"); reused {
+		t.Fatal("OpenNavigation(content/videos/menu.json) should push")
 	}
 	if len(nav.entries) != 2 || nav.Current().Title != "sub" {
 		t.Fatalf("stack = %d entries, current %q", len(nav.entries), nav.Current().Title)

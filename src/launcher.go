@@ -150,7 +150,7 @@ func handleMenuOpenLink(p openLinkParams) (quit bool) {
 		p.st.openRunnerFailureAlert(linkResolveAlert(src, err, p.ui))
 		return false
 	}
-	if kind == "navigation" {
+	if kind == documentTypeMenu {
 		p.nav.OpenNavigation(child, src)
 		st := p.nav.CurrentState()
 		st.Mode = menuUIModeBrowse

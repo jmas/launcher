@@ -8,6 +8,59 @@ import (
 
 const defaultMenuTargetFPS int32 = 30
 
+// defaultBackgroundImageOpacity — непрозорість backgroundImage (0…1), якщо немає JSON і LAUNCHER_BG_OPACITY.
+const defaultBackgroundImageOpacity float32 = 0.25
+
+// uiOpacityFromEnv — LAUNCHER_UI_*_OPACITY (0…1); абсолютна непрозорість (1 = суцільний колір).
+func uiOpacityFromEnv(key string) (float32, bool) {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(v, 32)
+	if err != nil {
+		return 0, false
+	}
+	x := float32(f)
+	if x < 0 {
+		x = 0
+	}
+	if x > 1 {
+		x = 1
+	}
+	return x, true
+}
+
+// uiSurfaceOpacityFromEnv — LAUNCHER_UI_SURFACE_OPACITY: фон виділеного рядка, трек скролбару, розділювачі, рамки іконок.
+func uiSurfaceOpacityFromEnv() (float32, bool) {
+	return uiOpacityFromEnv("LAUNCHER_UI_SURFACE_OPACITY")
+}
+
+// uiSoftOpacityFromEnv — LAUNCHER_UI_SOFT_OPACITY: приглушений текст, підказка внизу, повзунок скролбару.
+func uiSoftOpacityFromEnv() (float32, bool) {
+	return uiOpacityFromEnv("LAUNCHER_UI_SOFT_OPACITY")
+}
+
+// backgroundImageOpacityFromEnv — LAUNCHER_BG_OPACITY (0…1); перекриває backgroundOpacity у menu.json.
+func backgroundImageOpacityFromEnv() (float32, bool) {
+	v := strings.TrimSpace(os.Getenv("LAUNCHER_BG_OPACITY"))
+	if v == "" {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(v, 32)
+	if err != nil {
+		return 0, false
+	}
+	x := float32(f)
+	if x < 0 {
+		x = 0
+	}
+	if x > 1 {
+		x = 1
+	}
+	return x, true
+}
+
 type envTri int
 
 const (

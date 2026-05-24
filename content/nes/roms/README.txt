@@ -20,4 +20,12 @@ jeznes.nes — JezNES puzzle game (MIT)
 snake.nes — openNES-Snake (zlib)
   https://github.com/sebastiandine/openNES-Snake/releases/tag/v1.0.9
 
+super-tilt-bro.nes — Super Tilt Bro (WTFPL; mapper 30 / UNROM-512)
+  https://sgadrat.itch.io/super-tilt-bro
+  Rename Super_Tilt_Bro_(E).nes from the itch.io download.
+
+famidash-huge-man.nes — Famidash Huge Man v1.2.8 (MIT; MMC3; large ROM)
+  https://kandowontu.itch.io/famidash
+  Copy Famidash - Huge Man v1.2.8.nes from the itch.io download.
+
 Download all: scripts/install-nes-emulator.sh (or curl URLs from this file).
