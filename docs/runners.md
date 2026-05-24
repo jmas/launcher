@@ -66,6 +66,7 @@ LAUNCHER_STATUS: hide
 | `NES_SAVE_STATE` | `1` (за замовч.) — RetroArch зберігає знімок при виході (Esc) і підвантажує його при наступному запуску тієї ж ROM; `0` — вимкнути |
 | `NES_SAVE_DIR` | Каталог для save state / SRAM (за замовч. `$TMPDIR/launcher/nes-saves`) |
 | `NES_EMULATOR`, `NES_INPUT`, `NES_EXTRA_ARGS` | Емулятор, профіль клавіш, додаткові аргументи RetroArch |
+| `region` у JSON (`pal`, `dendy`) | Опційно для PAL/Dendy homebrew: на час запуску `fceumm_region = Dendy` у `FCEUmm.opt` з відкатом; fceux — `--pal` |
 
 ## Додати свій runner
 

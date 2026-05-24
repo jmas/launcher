@@ -32,12 +32,6 @@
       "url": "micro-mages.json"
     },
     {
-      "title": "RoboRun",
-      "subtitle": "Platformer · GPL homebrew",
-      "icon": "../images/icons/roborun.jpg",
-      "url": "roborun.json"
-    },
-    {
       "title": "JezNES",
       "subtitle": "Puzzle · MIT homebrew",
       "icon": "../images/icons/jeznes.jpg",

@@ -14,9 +14,6 @@ micro-mages.nes — Micro Mages (commercial; not redistributed)
   https://morphcatgames.itch.io/micromages
   Unzip your purchase to roms/micro-mages.nes (from Micro Mages (World) (Aftermarket) (Unl).nes).
 
-roborun.nes — RoboRun (GPL-3.0)
-  https://github.com/jones-hm/roborun-nes/releases/tag/1.1
-
 jeznes.nes — JezNES puzzle game (MIT)
   https://github.com/boingoing/jeznes/releases/tag/v0.4.0-alpha
 

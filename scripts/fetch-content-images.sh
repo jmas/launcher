@@ -45,7 +45,6 @@ fetch "$ICON_DIR/mario.jpg" "https://opengraph.githubassets.com/462af9e5c8ef4529
 fetch "$ICON_DIR/nova.jpg" "https://raw.githubusercontent.com/NovaSquirrel/NovaTheSquirrel/master/tools/title/title.png"
 fetch "$ICON_DIR/bobl.jpg" "https://img.itch.zone/aW1nLzQ1NjYyMDQucG5n/original/ctUUyN.png"
 fetch "$ICON_DIR/micro-mages.jpg" "https://img.itch.zone/aW1nLzIwNjY4MjEucG5n/original/UODmj4.png"
-fetch "$ICON_DIR/roborun.jpg" "https://raw.githubusercontent.com/jones-hm/roborun-nes/main/res/game_level_1.png"
 fetch "$ICON_DIR/jeznes.jpg" "https://repository-images.githubusercontent.com/625626106/fc5afae9-8412-4b62-86cf-20362f41dbba"
 fetch "$ICON_DIR/snake.jpg" "https://raw.githubusercontent.com/sebastiandine/openNES-Snake/master/snake-screenhost-1.png"
 

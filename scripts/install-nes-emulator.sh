@@ -42,9 +42,6 @@ download_nes_rom "$ROMS_DIR/mario.nes" \
 download_nes_rom "$ROMS_DIR/nova.nes" \
   "https://github.com/NovaSquirrel/NovaTheSquirrel/releases/download/v1.0.6a/nova.nes" \
   "Nova the Squirrel"
-download_nes_rom "$ROMS_DIR/roborun.nes" \
-  "https://github.com/jones-hm/roborun-nes/releases/download/1.1/RoboRun-NES_1.1.nes" \
-  "RoboRun"
 download_nes_rom "$ROMS_DIR/jeznes.nes" \
   "https://github.com/boingoing/jeznes/releases/download/v0.4.0-alpha/jeznes.nes" \
   "JezNES"
