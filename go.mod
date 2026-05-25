@@ -2,7 +2,10 @@ module launcher-test
 
 go 1.24.4
 
-require github.com/gen2brain/raylib-go/raylib v0.55.1
+require (
+	github.com/gen2brain/raylib-go/raylib v0.55.1
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
+)
 
 require (
 	github.com/ebitengine/purego v0.7.1 // indirect

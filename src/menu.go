@@ -268,6 +268,7 @@ const (
 	menuActionOpenLink
 	menuActionBack
 	menuActionRefresh
+	menuActionPlayURL
 )
 
 // menuNavEntry — один рівень стеку навігації (меню + стан UI + джерело JSON).

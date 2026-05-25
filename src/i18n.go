@@ -39,6 +39,8 @@ type uiStrings struct {
 	CacheReady             string `json:"cache_ready"`
 	QuitConfirmMsg         string `json:"quit_confirm_msg"`
 	QuitConfirmHint        string `json:"quit_confirm_hint"`
+	RemotePlayTitle        string `json:"remote_play_title"`
+	RemotePanelCaption     string `json:"remote_panel_caption"`
 }
 
 func localeTag(s string) string {

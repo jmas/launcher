@@ -21,11 +21,14 @@ export LAUNCHER_UI_SURFACE_OPACITY="${LAUNCHER_UI_SURFACE_OPACITY:-0.25}"
 export LAUNCHER_UI_SOFT_OPACITY="${LAUNCHER_UI_SOFT_OPACITY:-0.75}"
 # Windowed mode for dev (default: fullscreen). Example: LAUNCHER_WINDOWED=1 ./run.sh
 # Optional size: LAUNCHER_WINDOW_W=1280 LAUNCHER_WINDOW_H=720
-export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
+# export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
 export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
 # Raylib + launcher logs: none | error | warn | info (default) | debug | trace | all
 export LAUNCHER_LOG_LEVEL="${LAUNCHER_LOG_LEVEL:-warn}"
+# LAN play from phone (QR → http://LAN-IP/): LAUNCHER_REMOTE=0 to disable; LAUNCHER_REMOTE_PIN=1234 for PIN
+export LAUNCHER_REMOTE="${LAUNCHER_REMOTE:-1}"
+export LAUNCHER_REMOTE_PIN="${LAUNCHER_REMOTE_PIN:-1234}"
 
 if [[ $# -eq 0 ]]; then
   set -- content/menu.json

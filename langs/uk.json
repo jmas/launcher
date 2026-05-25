@@ -26,5 +26,7 @@
   "link_network": "Не вдалося завантажити меню. Перевірте мережу.",
   "mpv_osd_playing": "Відтворення… %s",
   "quit_confirm_msg": "Завершити лаунчер?",
-  "quit_confirm_hint": "Enter/→: завершити   Esc/←: скасувати"
+  "quit_confirm_hint": "Enter/→: завершити   Esc/←: скасувати",
+  "remote_play_title": "З телефона",
+  "remote_panel_caption": "З телефону"
 }

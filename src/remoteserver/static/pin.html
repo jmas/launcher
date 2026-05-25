@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Launcher — PIN</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0c;
+      --panel: rgba(232, 232, 236, 0.12);
+      --panel-border: rgba(232, 232, 236, 0.12);
+      --text: #e8e8ec;
+      --muted: rgba(232, 232, 236, 0.55);
+      --accent: #48c774;
+      --err: #ffa078;
+      --input-bg: rgba(0, 0, 0, 0.35);
+      --input-border: rgba(232, 232, 236, 0.2);
+      --radius: 1rem;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #ececf0;
+        --panel: #ffffff;
+        --panel-border: rgba(0, 0, 0, 0.08);
+        --text: #1a1a1e;
+        --muted: rgba(26, 26, 30, 0.58);
+        --accent: #2a9d55;
+        --err: #c24e1a;
+        --input-bg: #f6f6f8;
+        --input-border: rgba(0, 0, 0, 0.14);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    main {
+      width: 100%;
+      max-width: 20rem;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    h1 { font-size: 1.125rem; margin: 0 0 0.5rem; }
+    p { margin: 0 0 1rem; font-size: 0.875rem; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      font-size: 1.25rem;
+      letter-spacing: 0.2em;
+      text-align: center;
+      border: 1px solid var(--input-border);
+      border-radius: 0.5rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 0.75rem;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 0.5rem;
+      background: var(--accent);
+      color: #0c0c0c;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #status { margin-top: 0.75rem; font-size: 0.8125rem; min-height: 1.2rem; color: var(--muted); }
+    #status.err { color: var(--err); }
+    #status.ok { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PIN</h1>
+    <p>Введіть код доступу до пульта відтворення.</p>
+    <form id="f">
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="16" required autofocus>
+      <button type="submit" id="btn">Увійти</button>
+    </form>
+    <div id="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const pinEl = document.getElementById('pin');
+    const btnEl = document.getElementById('btn');
+    const statusEl = document.getElementById('status');
+    const SESSION_KEY = 'launcher_remote_session';
+
+    function saveSession(token) {
+      if (token) sessionStorage.setItem(SESSION_KEY, token);
+    }
+
+    function goHome(token) {
+      const q = token ? '?session=' + encodeURIComponent(token) : '';
+      location.replace('/' + q);
+    }
+
+    (async function resumeSession() {
+      const tok = sessionStorage.getItem(SESSION_KEY);
+      if (!tok) return;
+      try {
+        const r = await fetch('/api/extractors', { headers: { 'X-Launcher-Session': tok } });
+        if (r.ok) goHome(tok);
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (_) {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    })();
+
+    async function tryUnlock(pin) {
+      if (!pin) {
+        statusEl.textContent = 'Введіть PIN';
+        statusEl.className = 'err';
+        return;
+      }
+      btnEl.disabled = true;
+      statusEl.textContent = 'Перевірка…';
+      statusEl.className = '';
+      try {
+        const r = await fetch('/api/unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ pin }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          statusEl.textContent = data.error === 'wrong pin' ? 'Невірний PIN' : (data.error || 'Помилка ' + r.status);
+          statusEl.className = 'err';
+          pinEl.focus();
+          pinEl.select();
+          return;
+        }
+        if (data.token) saveSession(data.token);
+        statusEl.textContent = 'Добре, відкриваємо…';
+        statusEl.className = 'ok';
+        goHome(data.token);
+      } catch (e) {
+        statusEl.textContent = 'Немає звʼязку з лаунчером: ' + (e.message || e);
+        statusEl.className = 'err';
+      } finally {
+        btnEl.disabled = false;
+      }
+    }
+
+    document.getElementById('f').addEventListener('submit', (e) => {
+      e.preventDefault();
+      tryUnlock(pinEl.value.trim());
+    });
+  </script>
+</body>
+</html>

@@ -53,9 +53,26 @@ is_youtube_url() {
   [[ "$u" == *youtube.com* || "$u" == *youtu.be* ]]
 }
 
-if is_youtube_url "$URL"; then
+needs_ytdl_url() {
+  local u
+  u="$(echo "$1" | tr '[:upper:]' '[:lower:]')"
+  if is_youtube_url "$u"; then
+    return 0
+  fi
+  case "$u" in
+    http://*|https://*)
+      case "$u" in
+        *.m3u8*|*.mp4*|*.webm*|*.mkv*|*.mov*|*.avi*) return 1 ;;
+      esac
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+if needs_ytdl_url "$URL"; then
   if ! command -v yt-dlp >/dev/null 2>&1 && ! command -v youtube-dl >/dev/null 2>&1; then
-    fail "YouTube playback requires yt-dlp. Run scripts/install-video.sh or scripts/install-all.sh."
+    fail "Online page playback requires yt-dlp. Run scripts/install-video.sh or scripts/install-all.sh."
   fi
 fi
 
@@ -141,7 +158,7 @@ osd_playing_message() {
 }
 
 SEC="$(load_timeout_sec)"
-if is_youtube_url "$URL" && [[ -z "${MPV_LAUNCHER_LOAD_TIMEOUT_SEC:-}" ]]; then
+if needs_ytdl_url "$URL" && [[ -z "${MPV_LAUNCHER_LOAD_TIMEOUT_SEC:-}" ]]; then
   SEC=30
 fi
 ARGS=(--fullscreen --keep-open=no)
@@ -166,11 +183,16 @@ if [[ "$SEC" -gt 0 ]]; then
   ARGS+=(--network-timeout="$SEC")
 fi
 
-if is_youtube_url "$URL"; then
+if needs_ytdl_url "$URL"; then
+  if ! command -v yt-dlp >/dev/null 2>&1 && ! command -v youtube-dl >/dev/null 2>&1; then
+    fail "Page playback requires yt-dlp. Run scripts/install-video.sh or scripts/install-all.sh."
+  fi
   ARGS+=(--ytdl=yes)
-  while IFS= read -r yt_arg; do
-    [[ -n "$yt_arg" ]] && ARGS+=("$yt_arg")
-  done < <(youtube_mpv_extra_args 2>/dev/null || true)
+  if is_youtube_url "$URL"; then
+    while IFS= read -r yt_arg; do
+      [[ -n "$yt_arg" ]] && ARGS+=("$yt_arg")
+    done < <(youtube_mpv_extra_args 2>/dev/null || true)
+  fi
 fi
 
 if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then

@@ -60,6 +60,10 @@ content/menu.json              → головний екран (3 розділи
 | `LAUNCHER_CLOSE_BEFORE_RUNNER` | `1` — закрити вікно перед mpv |
 | `LAUNCHER_WINDOWED` | `1` / `true` — вікно замість fullscreen (за замовч. 1280×720; `LAUNCHER_WINDOW_W` / `LAUNCHER_WINDOW_H`) |
 | `LAUNCHER_LOG_LEVEL` | `none` / `error` / `warn` / `info` (за замовч.) / `debug` / `trace` / `all` — Raylib TraceLog і майбутні `launcher:*` повідомлення; `LAUNCHER_DEBUG=1` ≈ `debug` |
+| `LAUNCHER_REMOTE` | `1` (за замовч.) — HTTP у LAN, QR у меню (URL по IP), відтворення з телефона → mpv |
+| `LAUNCHER_REMOTE_PORT` | HTTP-порт (за замовч. `80`; на Linux може знадобитися `sudo` або `8765`); `LAUNCHER_REMOTE=0` — вимкнути |
+| `LAUNCHER_REMOTE_PIN` | PIN для веб-сторінки; порожньо — без захисту |
+| `LAUNCHER_REMOTE_IFACE` | IP інтерфейсу для listen / адреси в QR |
 
 Повний список: `src/config.go`, `src/log_level.go`.
 

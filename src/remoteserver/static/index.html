@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Launcher — Play</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0c;
+      --panel: rgba(232, 232, 236, 0.12);
+      --panel-border: rgba(232, 232, 236, 0.12);
+      --text: #e8e8ec;
+      --muted: rgba(232, 232, 236, 0.55);
+      --list-fg: rgba(232, 232, 236, 0.82);
+      --accent: #48c774;
+      --err: #ffa078;
+      --input-bg: rgba(0, 0, 0, 0.35);
+      --input-border: rgba(232, 232, 236, 0.2);
+      --scroll-bg: rgba(0, 0, 0, 0.35);
+      --radius: 1rem;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #ececf0;
+        --panel: #ffffff;
+        --panel-border: rgba(0, 0, 0, 0.08);
+        --text: #1a1a1e;
+        --muted: rgba(26, 26, 30, 0.58);
+        --list-fg: rgba(26, 26, 30, 0.78);
+        --accent: #2a9d55;
+        --err: #c24e1a;
+        --input-bg: #f6f6f8;
+        --input-border: rgba(0, 0, 0, 0.14);
+        --scroll-bg: rgba(0, 0, 0, 0.04);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 32rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      overflow: hidden;
+    }
+    h1 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.35rem; }
+    p.hint { margin: 0 0 1.25rem; font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; }
+    input[type="url"] {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border: 1px solid var(--input-border);
+      border-radius: 0.5rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    #status {
+      margin-top: 0.85rem;
+      font-size: 0.8125rem;
+      min-height: 1.25rem;
+      color: var(--muted);
+    }
+    #status.ok { color: var(--accent); }
+    #status.err { color: var(--err); }
+
+    details.legend {
+      padding: 0.75rem 1rem;
+    }
+    details.legend summary {
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      list-style: none;
+      user-select: none;
+    }
+    details.legend summary::-webkit-details-marker { display: none; }
+    details.legend summary::before {
+      content: "▸ ";
+      color: var(--accent);
+    }
+    details.legend[open] summary::before { content: "▾ "; }
+    .legend-meta {
+      margin: 0.5rem 0 0.35rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .legend-scroll {
+      max-height: 14rem;
+      overflow: auto;
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.65rem;
+      background: var(--scroll-bg);
+      border-radius: 0.5rem;
+      font-size: 0.6875rem;
+      line-height: 1.5;
+    }
+    .extractor-list {
+      margin: 0;
+      padding: 0 0 0 1.1rem;
+      columns: 2;
+      column-gap: 1rem;
+    }
+    @media (min-width: 480px) {
+      .extractor-list { columns: 3; }
+    }
+    .extractor-list li {
+      break-inside: avoid;
+      color: var(--list-fg);
+    }
+    .legend-scroll.loading { color: var(--muted); font-style: italic; }
+    .legend-scroll.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="card">
+      <h1>Відтворити на ТВ</h1>
+      <p class="hint">Вставте посилання (сторінка з відео або прямий потік). Після вставлення відправиться автоматично. На ТВ відтворює <strong>mpv</strong> з <strong>yt-dlp</strong> для веб-сторінок.</p>
+      <form id="f">
+        <label for="url">URL</label>
+        <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://…" required>
+      </form>
+      <div id="status" aria-live="polite"></div>
+    </main>
+
+    <details class="legend card" id="legend">
+      <summary>Підтримувані сервіси (список mpv / yt-dlp)</summary>
+      <p class="legend-meta" id="legend-meta">Завантаження списку з компʼютера, де запущено лаунчер…</p>
+      <div class="legend-scroll loading" id="legend-body" aria-live="polite">…</div>
+    </details>
+  </div>
+  <script>
+    const SESSION_KEY = 'launcher_remote_session';
+    const urlEl = document.getElementById('url');
+    const statusEl = document.getElementById('status');
+    const legendMeta = document.getElementById('legend-meta');
+    const legendBody = document.getElementById('legend-body');
+    let timer = null;
+    let busy = false;
+
+    function apiHeaders(extra) {
+      const h = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
+      const tok = sessionStorage.getItem(SESSION_KEY);
+      if (tok) h['X-Launcher-Session'] = tok;
+      return h;
+    }
+
+    function apiFetch(url, opts) {
+      const o = Object.assign({ credentials: 'same-origin' }, opts || {});
+      o.headers = apiHeaders(o.headers);
+      return fetch(url, o);
+    }
+
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg;
+      statusEl.className = kind || '';
+    }
+
+    async function loadExtractors() {
+      try {
+        const r = await apiFetch('/api/extractors', { method: 'GET', headers: {} });
+        const data = await r.json();
+        if (r.status === 401) {
+          location.replace('/');
+          return;
+        }
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        if (data.unavailable) {
+          legendMeta.textContent = data.unavailable;
+          legendBody.textContent = '';
+          legendBody.className = 'legend-scroll err';
+          return;
+        }
+        const n = (data.extractors || []).length;
+        let meta = 'Джерело: ' + (data.source || 'yt-dlp');
+        if (data.version) meta += ' · ' + data.version.split('\n')[0];
+        meta += ' · ' + n + ' extractors';
+        legendMeta.textContent = meta;
+        legendBody.className = 'legend-scroll';
+        const ul = document.createElement('ul');
+        ul.className = 'extractor-list';
+        for (const name of data.extractors || []) {
+          const li = document.createElement('li');
+          li.textContent = name;
+          ul.appendChild(li);
+        }
+        legendBody.replaceChildren(ul);
+      } catch (e) {
+        legendMeta.textContent = 'Не вдалося завантажити список';
+        legendBody.textContent = e.message || String(e);
+        legendBody.className = 'legend-scroll err';
+      }
+    }
+
+    async function submitUrl(raw) {
+      const url = (raw || '').trim();
+      if (!url || busy) return;
+      busy = true;
+      urlEl.value = '';
+      setStatus('Надсилання…', '');
+      try {
+        const r = await apiFetch('/api/play', {
+          method: 'POST',
+          body: JSON.stringify({ url }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 401) {
+          location.replace('/');
+          return;
+        }
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        setStatus('У черзі на відтворення', 'ok');
+        urlEl.focus();
+      } catch (e) {
+        urlEl.value = url;
+        setStatus(e.message || 'Помилка', 'err');
+        urlEl.focus();
+      } finally {
+        busy = false;
+      }
+    }
+
+    loadExtractors();
+
+    urlEl.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => submitUrl(urlEl.value), 450);
+    });
+    urlEl.addEventListener('paste', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => submitUrl(urlEl.value), 120);
+    });
+    document.getElementById('f').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearTimeout(timer);
+      submitUrl(urlEl.value);
+    });
+  </script>
+</body>
+</html>

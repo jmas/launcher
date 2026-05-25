@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+	"launcher-test/src/remoteserver"
 )
 
 func menuWindowTitle(menu *menuConfig, ui uiStrings) string {
@@ -20,7 +21,7 @@ func menuWindowTitle(menu *menuConfig, ui uiStrings) string {
 
 // menuLoop — дії menuAction*; OpenLink повертає url пункту для resolve/runner у main.
 // st зберігає виділення й прокрутку на поточному рівні меню; банер очищується Up/Down або Enter.
-func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *menuBackdrop, st *launcherState, canNavBack bool, fonts *menuUIFonts, ui uiStrings, reloadFont func()) (action menuAction, navTarget string) {
+func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *menuBackdrop, st *launcherState, canNavBack bool, fonts *menuUIFonts, ui uiStrings, reloadFont func(), remote *remoteserver.Server, qr *qrPanel) (action menuAction, navTarget string) {
 	items := menu.Items
 	n := len(items)
 	if n == 0 {
@@ -37,6 +38,14 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 	}
 
 	for !rl.WindowShouldClose() {
+		if remote != nil {
+			select {
+			case playURL := <-remote.PlayRequests():
+				return menuActionPlayURL, playURL
+			default:
+			}
+		}
+
 		sw, sh := screenSize()
 
 		if reloadFont != nil {
@@ -54,8 +63,17 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		}
 
 		headerY := lay.M
+		remoteReserve := int32(0)
+		if remote != nil {
+			remoteReserve, _ = remoteQRPanelSize(lay)
+			if remoteReserve > sw/4 {
+				remoteReserve = sw / 4
+			}
+		}
 		listX := lay.M
 		listW := sw - 2*lay.M - lay.ScrollBarW - lay.ScrollPad
+		scrollTrackX := listX + listW + lay.ScrollPad
+		scrollRightX := scrollTrackX + lay.ScrollBarW
 		thumbX := listX + lay.IdxW + lay.ColGap
 		maxThumbW := lay.ThumbSize
 		for _, it := range items {
@@ -68,6 +86,11 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		textW := listW - (textX - listX)
 		if textW < 40 {
 			textW = 40
+		}
+		// Резерв лише під QR у заголовку; список пунктів — на всю ширину.
+		headerTextW := textW - remoteReserve
+		if headerTextW < 40 {
+			headerTextW = 40
 		}
 		footerTextY := sh - lay.M - lay.FooterBottomPad - int32(lay.FooterFS*0.95)
 		footerSepY := footerTextY - lay.FooterSepGap - lay.SepH
@@ -179,14 +202,14 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		if titleText == "" {
 			titleText = ui.WindowTitle
 		}
-		titleText = truncateUITextToWidth(titleFont, titleText, lay.TitleFS, float32(textW))
+		titleText = truncateUITextToWidth(titleFont, titleText, lay.TitleFS, float32(headerTextW))
 		countPart := fmt.Sprintf(ui.ItemCountFmt, st.Sel+1, n)
 		headerSub := strings.TrimSpace(menu.Subtitle)
 		secondLine := countPart
 		if headerSub != "" {
 			secondLine = headerSub + " · " + countPart
 		}
-		countLine := truncateUITextToWidth(f, secondLine, lay.SubtitleFS, float32(textW))
+		countLine := truncateUITextToWidth(f, secondLine, lay.SubtitleFS, float32(headerTextW))
 		headerRowY := headerY + scaleU32(lay.S, 18)
 		hdrSize := lay.ThumbSize
 		hdrX := thumbX + maxThumbW - hdrSize
@@ -206,6 +229,11 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		}
 		drawUIText(titleFont, titleText, textX, headerTextY, lay.TitleFS, theme.Text)
 		drawUIText(f, countLine, textX, headerTextY+int32(lay.TitleFS)+lay.TextGap, lay.SubtitleFS, theme.TextMuted)
+
+		if remote != nil && qr != nil {
+			drawRemoteQRPanel(headerRowY, scrollRightX, lay, qr, remote.BaseURL())
+		}
+
 		sepY := headerY + lay.HeaderBlockH - lay.SepH - scaleU32(lay.S, 8)
 		sepH := max(lay.SepH, 1)
 		sepCorner := min(lay.CornerPx, sepH*2)
@@ -220,8 +248,6 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			}
 			drawUIText(f, bannerDismissText(ui), lay.M, yBan, lay.DismissFS, rl.NewColor(160, 140, 120, 255))
 		}
-
-		scrollTrackX := listX + listW + lay.ScrollPad
 
 		// --- Усі пункти в області з обрізанням ---
 		rl.BeginScissorMode(listX, listY, listW, listH)

@@ -26,5 +26,7 @@
   "link_network": "Could not download the menu. Check your connection.",
   "mpv_osd_playing": "Playing… %s",
   "quit_confirm_msg": "Shut down launcher?",
-  "quit_confirm_hint": "Enter/→: shut down   Esc/←: cancel"
+  "quit_confirm_hint": "Enter/→: shut down   Esc/←: cancel",
+  "remote_play_title": "From phone",
+  "remote_panel_caption": "From phone"
 }

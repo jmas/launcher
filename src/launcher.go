@@ -71,7 +71,14 @@ func runLauncher() {
 	}
 
 	loadMenuFont()
+
+	remoteSrv := startRemoteServerIfEnabled()
+	var qrBadge qrPanel
 	defer func() {
+		qrBadge.unload()
+		if remoteSrv != nil {
+			_ = remoteSrv.Stop()
+		}
 		icons.unload()
 		backdrop.unload()
 		uiFonts.unload()
@@ -81,7 +88,7 @@ func runLauncher() {
 	for {
 		menu := nav.Current()
 		st := nav.CurrentState()
-		action, navTarget := menuLoop(menu, nav.CurrentSource(), icons, backdrop, st, nav.CanBack(), &uiFonts, ui, reloadUIFontIfNeeded)
+		action, navTarget := menuLoop(menu, nav.CurrentSource(), icons, backdrop, st, nav.CanBack(), &uiFonts, ui, reloadUIFontIfNeeded, remoteSrv, &qrBadge)
 		switch action {
 		case menuActionQuit:
 			return
@@ -106,6 +113,21 @@ func runLauncher() {
 				setMenuWindowTitle()
 			}
 			st.latchActionKeysUntilRelease()
+			continue
+		case menuActionPlayURL:
+			if handleRemotePlayURL(openLinkParams{
+				nav:               nav,
+				menu:              menu,
+				st:                st,
+				ui:                ui,
+				uiFonts:           &uiFonts,
+				backdrop:          backdrop,
+				closeBeforeRunner: closeBeforeRunner,
+				reloadMenuAssets:  reloadMenuAssets,
+				loadMenuFont:      loadMenuFont,
+			}, navTarget) {
+				return
+			}
 			continue
 		case menuActionOpenLink:
 			if handleMenuOpenLink(openLinkParams{
