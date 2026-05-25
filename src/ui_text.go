@@ -107,7 +107,16 @@ func (m *menuUIFonts) load(rasterPx int32) {
 }
 
 func drawUIText(font rl.Font, text string, x, y int32, fontSize float32, col rl.Color) {
-	rl.DrawTextEx(font, text, rl.NewVector2(float32(x), float32(y)), fontSize, 1, col)
+	drawUITextSoftShadow(font, text, x, y, fontSize)
+	pos := rl.NewVector2(float32(x), float32(y))
+	rl.DrawTextEx(font, text, pos, fontSize, uiTextSpacing, col)
+}
+
+func drawUITextSoftShadow(font rl.Font, text string, x, y int32, fontSize float32) {
+	tap := rl.NewColor(0, 0, 0, uiTextShadowTapAlpha)
+	for _, o := range uiTextShadowOffsets {
+		rl.DrawTextEx(font, text, rl.NewVector2(float32(x+o[0]), float32(y+o[1])), fontSize, uiTextSpacing, tap)
+	}
 }
 
 func approxWrapCols(font rl.Font, screenW, margin int32, fontSize float32) int {
@@ -125,6 +134,31 @@ func approxWrapCols(font rl.Font, screenW, margin int32, fontSize float32) int {
 const menuItemRunePreCap = 1200
 
 const uiTextSpacing float32 = 1
+
+const (
+	uiTextShadowRadius int32 = 2
+	uiTextShadowBiasX  int32 = 0
+	uiTextShadowBiasY  int32 = 1
+	uiTextShadowTapAlpha byte = 15
+)
+
+var uiTextShadowOffsets = buildUITextShadowOffsets(uiTextShadowRadius, uiTextShadowBiasX, uiTextShadowBiasY)
+
+func buildUITextShadowOffsets(radius, biasX, biasY int32) [][2]int32 {
+	var out [][2]int32
+	for dy := -radius; dy <= radius; dy++ {
+		for dx := -radius; dx <= radius; dx++ {
+			if dx == 0 && dy == 0 {
+				continue
+			}
+			if dx*dx+dy*dy > radius*radius {
+				continue
+			}
+			out = append(out, [2]int32{dx + biasX, dy + biasY})
+		}
+	}
+	return out
+}
 
 func truncateUITextToWidth(font rl.Font, text string, fontSize, maxWidth float32) string {
 	if maxWidth <= 8 {

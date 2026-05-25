@@ -4,9 +4,9 @@
   "icon": "../images/icons/games.png",
   "type": "menu",
   "background": "#01020B",
-  "backgroundImage": "../images/backgrounds/nes-menu.jpg",
+  "backgroundImage": "../images/backgrounds/games.jpg",
   "color": "#e8e8ec",
-  "active": "#00e676",
+  "active": "#ED7DD1",
   "items": [
     {
       "title": "Flappy Paratroopa",

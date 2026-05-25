@@ -4,9 +4,9 @@
   "icon": "../images/icons/video.png",
   "type": "menu",
   "background": "#15252A",
-  "backgroundImage": "../images/backgrounds/menu-sub.jpg",
+  "backgroundImage": "../images/backgrounds/video.jpg",
   "color": "#e8e8ec",
-  "active": "#48c774",
+  "active": "#75FBFD",
   "items": [
     {
       "title": "Big Buck Bunny",

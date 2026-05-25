@@ -260,3 +260,13 @@ func normalizeLang(v string) string {
 		return "en"
 	}
 }
+
+// acceptLanguageHeader returns an Accept-Language value for remote menu/descriptor requests.
+func acceptLanguageHeader(lang string) string {
+	switch normalizeLang(lang) {
+	case "uk":
+		return "uk,en;q=0.9"
+	default:
+		return "en"
+	}
+}

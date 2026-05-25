@@ -5,7 +5,7 @@
   "iconAspect": "16:9",
   "type": "menu",
   "background": "#080109",
-  "backgroundImage": "../images/backgrounds/youtube-menu.jpg",
+  "backgroundImage": "../images/backgrounds/youtube.jpg",
   "color": "#e8e8ec",
   "active": "#ff0033",
   "items": [

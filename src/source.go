@@ -74,6 +74,7 @@ func fetchMenuBytesCtx(ctx context.Context, menuURL string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Accept-Language", acceptLanguageHeader(primaryLangFromEnv()))
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
