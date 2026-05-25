@@ -13,6 +13,7 @@ coverage.html
 
 # Demo menus and assets (separate repo: scripts/fetch-content.sh)
 /content/*
+/content/
 
 # macOS
 .DS_Store
