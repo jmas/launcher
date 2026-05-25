@@ -24,6 +24,8 @@ export LAUNCHER_UI_SOFT_OPACITY="${LAUNCHER_UI_SOFT_OPACITY:-0.75}"
 export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
 export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
+# Raylib + launcher logs: none | error | warn | info (default) | debug | trace | all
+export LAUNCHER_LOG_LEVEL="${LAUNCHER_LOG_LEVEL:-warn}"
 
 if [[ $# -eq 0 ]]; then
   set -- content/menu.json

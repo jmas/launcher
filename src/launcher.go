@@ -36,6 +36,7 @@ func runLauncher() {
 	}
 	windowTitle := menuWindowTitle(nav.Current(), ui)
 
+	applyLauncherLogLevel()
 	setLauncherConfigFlags()
 	initLauncherWindow(windowTitle)
 
@@ -253,6 +254,7 @@ func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
 		p.uiFonts.unload()
 		rl.CloseWindow()
 		stderrTail, runErr = runRunner(p.kind, localDesc, p.hooks)
+		applyLauncherLogLevel()
 		setLauncherConfigFlags()
 		initLauncherWindow(menuWindowTitle(p.nav.Current(), p.ui))
 		p.reloadMenuAssets()
