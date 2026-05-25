@@ -139,7 +139,7 @@ const (
 	uiTextShadowRadius int32 = 2
 	uiTextShadowBiasX  int32 = 0
 	uiTextShadowBiasY  int32 = 1
-	uiTextShadowTapAlpha byte = 15
+	uiTextShadowTapAlpha byte = 18
 )
 
 var uiTextShadowOffsets = buildUITextShadowOffsets(uiTextShadowRadius, uiTextShadowBiasX, uiTextShadowBiasY)
