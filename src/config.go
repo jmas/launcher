@@ -101,6 +101,31 @@ func closeBeforeRunnerFromEnv() bool {
 		os.Getenv("LAUNCHER_CLOSE_BEFORE_MPV") == "1"
 }
 
+// launcherWindowedFromEnv — LAUNCHER_WINDOWED (1/true/yes/on): windowed instead of fullscreen.
+func launcherWindowedFromEnv() bool {
+	return envBoolTruthy("LAUNCHER_WINDOWED")
+}
+
+// launcherInitWindowSize — windowed: LAUNCHER_WINDOW_W/H or 1280×720; fullscreen: 0×0 (native).
+func launcherInitWindowSize() (w, h int32) {
+	if !launcherWindowedFromEnv() {
+		return 0, 0
+	}
+	const defW, defH int32 = 1280, 720
+	w, h = defW, defH
+	if v := strings.TrimSpace(os.Getenv("LAUNCHER_WINDOW_W")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 320 && n <= 8192 {
+			w = int32(n)
+		}
+	}
+	if v := strings.TrimSpace(os.Getenv("LAUNCHER_WINDOW_H")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 200 && n <= 8192 {
+			h = int32(n)
+		}
+	}
+	return w, h
+}
+
 // menuTargetFPS — LAUNCHER_FPS (1…120); за замовч. 30.
 func menuTargetFPS() int32 {
 	if v := strings.TrimSpace(os.Getenv("LAUNCHER_FPS")); v != "" {

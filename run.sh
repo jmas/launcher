@@ -19,6 +19,9 @@ export LAUNCHER_BG_OPACITY="${LAUNCHER_BG_OPACITY:-0.5}"
 export LAUNCHER_UI_SURFACE_OPACITY="${LAUNCHER_UI_SURFACE_OPACITY:-0.25}"
 # Soft UI opacity (0…1, 1 = solid): muted text, footer hint, scrollbar thumb.
 export LAUNCHER_UI_SOFT_OPACITY="${LAUNCHER_UI_SOFT_OPACITY:-0.75}"
+# Windowed mode for dev (default: fullscreen). Example: LAUNCHER_WINDOWED=1 ./run.sh
+# Optional size: LAUNCHER_WINDOW_W=1280 LAUNCHER_WINDOW_H=720
+export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
 export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
 

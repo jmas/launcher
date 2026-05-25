@@ -36,7 +36,7 @@ func runLauncher() {
 	}
 	windowTitle := menuWindowTitle(nav.Current(), ui)
 
-	rl.SetConfigFlags(rl.FlagFullscreenMode | rl.FlagMsaa4xHint | rl.FlagWindowAlwaysRun)
+	setLauncherConfigFlags()
 	initLauncherWindow(windowTitle)
 
 	icons := newMenuIcons(len(nav.Current().Items))
@@ -253,7 +253,7 @@ func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
 		p.uiFonts.unload()
 		rl.CloseWindow()
 		stderrTail, runErr = runRunner(p.kind, localDesc, p.hooks)
-		rl.SetConfigFlags(rl.FlagFullscreenMode | rl.FlagMsaa4xHint | rl.FlagWindowAlwaysRun)
+		setLauncherConfigFlags()
 		initLauncherWindow(menuWindowTitle(p.nav.Current(), p.ui))
 		p.reloadMenuAssets()
 		p.loadMenuFont()

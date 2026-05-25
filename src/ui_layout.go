@@ -4,11 +4,6 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const (
-	initWindowW int32 = 0 // 0 = нативна роздільність екрана
-	initWindowH int32 = 0
-)
-
 // screenSize returns clamped window dimensions for layout.
 func screenSize() (sw, sh int32) {
 	sw = int32(rl.GetScreenWidth())

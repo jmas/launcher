@@ -58,6 +58,7 @@ content/menu.json              → головний екран (3 розділи
 | `LAUNCHER_UI_SCALE` | масштаб UI (TV) |
 | `LAUNCHER_BG_OPACITY` | непрозорість фону меню, 0…1 (перекриває `backgroundOpacity` у JSON) |
 | `LAUNCHER_CLOSE_BEFORE_RUNNER` | `1` — закрити вікно перед mpv |
+| `LAUNCHER_WINDOWED` | `1` / `true` — вікно замість fullscreen (за замовч. 1280×720; `LAUNCHER_WINDOW_W` / `LAUNCHER_WINDOW_H`) |
 
 Повний список: `src/config.go`.
 

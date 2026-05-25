@@ -111,8 +111,17 @@ func keyPressedOrRepeat(k int32) bool {
 	return rl.IsKeyPressed(k) || rl.IsKeyPressedRepeat(k)
 }
 
+func setLauncherConfigFlags() {
+	flags := uint32(rl.FlagMsaa4xHint | rl.FlagWindowAlwaysRun)
+	if !launcherWindowedFromEnv() {
+		flags |= rl.FlagFullscreenMode
+	}
+	rl.SetConfigFlags(flags)
+}
+
 func initLauncherWindow(title string) {
-	rl.InitWindow(initWindowW, initWindowH, title)
+	w, h := launcherInitWindowSize()
+	rl.InitWindow(w, h, title)
 	// Esc не закриває вікно — лише menuInputCancel у нашому UI.
 	rl.SetExitKey(0)
 	rl.SetTargetFPS(menuTargetFPS())
