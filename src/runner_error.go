@@ -190,7 +190,7 @@ func humanizeRunnerErr(err error, ui uiStrings) string {
 	}
 	msg := err.Error()
 	if strings.Contains(msg, "runner timeout") {
-		return pickString(ui.RunnerLauncherTimeout, "This took too long and was stopped.")
+		return ui.RunnerLauncherTimeout
 	}
 	if strings.Contains(strings.ToLower(msg), "exit status") {
 		return ui.RunnerExitUnexpected
@@ -206,9 +206,9 @@ func mapExitCode(code int, ui uiStrings) string {
 	case 1:
 		return "" // prefer stderr message
 	case 2:
-		return pickString(ui.RunnerBadUsage, "The runner could not start (invalid options).")
+		return ui.RunnerBadUsage
 	case 127:
-		return pickString(ui.RunnerStartFailed, "Could not start the runner.")
+		return ui.RunnerStartFailed
 	}
 	return ""
 }
@@ -258,14 +258,14 @@ func nonEmptyLines(s string) []string {
 func linkResolveAlert(src string, err error, ui uiStrings) runnerFailureAlert {
 	msg := err.Error()
 	lower := strings.ToLower(msg)
-	body := pickString(ui.LinkOpenFailed, "Could not open this item.")
+	body := ui.LinkOpenFailed
 	switch {
 	case strings.Contains(lower, "missing type"), strings.Contains(lower, "invalid type"):
-		body = pickString(ui.LinkInvalidType, "This descriptor has an invalid or missing type.")
+		body = ui.LinkInvalidType
 	case strings.Contains(lower, "no items"):
-		body = pickString(ui.LinkEmptyMenu, "The menu file has no items.")
+		body = ui.LinkEmptyMenu
 	case strings.Contains(lower, "http"), strings.Contains(lower, "connection"), strings.Contains(lower, "network"), strings.HasPrefix(lower, "rom "):
-		body = pickString(ui.LinkNetwork, "Could not download the menu. Check your connection.")
+		body = ui.LinkNetwork
 	}
 	return runnerFailureAlert{
 		Title:   ui.AlertTitle,

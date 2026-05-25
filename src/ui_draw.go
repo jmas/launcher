@@ -173,11 +173,6 @@ func prepareIconImageForAspect(img *rl.Image, bakeBase int32, aspect IconAspect)
 	imageApplyRoundedCorners(img, r)
 }
 
-// prepareIconImage — square menu icon (legacy helper).
-func prepareIconImage(img *rl.Image, bakeSide int32) {
-	prepareIconImageForAspect(img, bakeSide, IconAspectSquare())
-}
-
 func textureFromImageBytes(url string, data []byte, roundCorners bool, bakeSide int32) (rl.Texture2D, bool) {
 	for _, ext := range imageExtsForURL(url) {
 		img := rl.LoadImageFromMemory(ext, data, int32(len(data)))

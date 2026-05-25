@@ -72,7 +72,7 @@ func runLauncher() {
 
 	loadMenuFont()
 
-	remoteSrv := startRemoteServerIfEnabled()
+	remoteSrv := startRemoteServerIfEnabled(ui, primaryLangFromEnv())
 	var qrBadge qrPanel
 	defer func() {
 		qrBadge.unload()
@@ -104,7 +104,7 @@ func runLauncher() {
 		case menuActionRefresh:
 			st := nav.CurrentState()
 			if err := nav.ReloadCurrent(); err != nil {
-				tpl := pickString(ui.MenuRefreshFailedFmt, "Could not refresh menu: %s")
+				tpl := ui.MenuRefreshFailedFmt
 				st.Banner = fmt.Sprintf(tpl, err)
 			} else {
 				st.Banner = ""

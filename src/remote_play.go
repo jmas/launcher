@@ -41,7 +41,7 @@ func writeRemoteVideoDescriptor(url, title string) (path string, cleanup func(),
 }
 
 func handleRemotePlayURL(p openLinkParams, url string) bool {
-	localDesc, cleanup, err := writeRemoteVideoDescriptor(url, pickString(p.ui.RemotePlayTitle, "Cast from phone"))
+	localDesc, cleanup, err := writeRemoteVideoDescriptor(url, p.ui.RemotePlayTitle)
 	if err != nil {
 		p.st.openRunnerFailureAlert(runnerFailureAlert{
 			Title:   p.ui.AlertTitle,

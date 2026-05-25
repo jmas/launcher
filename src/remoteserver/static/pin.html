@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="{{.HTMLLang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Launcher — PIN</title>
+  <title>{{.TitlePIN}}</title>
   <style>
     :root {
       color-scheme: dark;
@@ -87,19 +87,24 @@
 </head>
 <body>
   <main>
-    <h1>PIN</h1>
-    <p>Введіть код доступу до пульта відтворення.</p>
+    <h1>{{.TitlePIN}}</h1>
+    <p>{{.PinHint}}</p>
     <form id="f">
       <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="16" required autofocus>
-      <button type="submit" id="btn">Увійти</button>
+      <button type="submit" id="btn">{{.PinSubmit}}</button>
     </form>
     <div id="status" aria-live="polite"></div>
   </main>
   <script>
+    const I18N = {{scriptI18n .}};
     const pinEl = document.getElementById('pin');
     const btnEl = document.getElementById('btn');
     const statusEl = document.getElementById('status');
     const SESSION_KEY = 'launcher_remote_session';
+
+    function fmt(s, x) {
+      return s.replace('%s', x);
+    }
 
     function saveSession(token) {
       if (token) sessionStorage.setItem(SESSION_KEY, token);
@@ -124,12 +129,12 @@
 
     async function tryUnlock(pin) {
       if (!pin) {
-        statusEl.textContent = 'Введіть PIN';
+        statusEl.textContent = I18N.pinEmpty;
         statusEl.className = 'err';
         return;
       }
       btnEl.disabled = true;
-      statusEl.textContent = 'Перевірка…';
+      statusEl.textContent = I18N.pinChecking;
       statusEl.className = '';
       try {
         const r = await fetch('/api/unlock', {
@@ -140,18 +145,18 @@
         });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) {
-          statusEl.textContent = data.error === 'wrong pin' ? 'Невірний PIN' : (data.error || 'Помилка ' + r.status);
+          statusEl.textContent = data.error === 'wrong pin' ? I18N.pinWrong : (data.error || I18N.statusError);
           statusEl.className = 'err';
           pinEl.focus();
           pinEl.select();
           return;
         }
         if (data.token) saveSession(data.token);
-        statusEl.textContent = 'Добре, відкриваємо…';
+        statusEl.textContent = I18N.pinOk;
         statusEl.className = 'ok';
         goHome(data.token);
       } catch (e) {
-        statusEl.textContent = 'Немає звʼязку з лаунчером: ' + (e.message || e);
+        statusEl.textContent = fmt(I18N.pinOfflineFmt, e.message || e);
         statusEl.className = 'err';
       } finally {
         btnEl.disabled = false;

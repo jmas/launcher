@@ -435,7 +435,7 @@ func (m *menuIcons) SetCornerBakePx(thumbPx, headerPx int32) {
 	if px < 32 {
 		px = 32
 	}
-	// 2× для чіткішого даунскейлу; обмеження в prepareIconImage.
+	// 2× для чіткішого даунскейлу; обмеження в prepareIconImageForAspect.
 	m.cornerBakePx = min(px*2, textureMaxDimForRounding)
 }
 

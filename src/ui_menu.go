@@ -246,7 +246,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 				drawUIText(f, line, lay.M, yBan, lay.BannerFS, rl.NewColor(255, 160, 120, 255))
 				yBan += lay.BanStep
 			}
-			drawUIText(f, bannerDismissText(ui), lay.M, yBan, lay.DismissFS, rl.NewColor(160, 140, 120, 255))
+			drawUIText(f, ui.AlertDismiss, lay.M, yBan, lay.DismissFS, rl.NewColor(160, 140, 120, 255))
 		}
 
 		// --- Усі пункти в області з обрізанням ---

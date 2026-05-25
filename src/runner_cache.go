@@ -69,7 +69,3 @@ func copyFile(src, dst string) error {
 	}
 	return out.Close()
 }
-
-func formatCacheReadyMessage(ui uiStrings) string {
-	return pickString(ui.CacheReady, "Ready (cached)")
-}

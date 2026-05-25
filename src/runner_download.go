@@ -48,12 +48,12 @@ func prepContext(p *PrepCallbacks) context.Context {
 
 func formatDownloadProgressMessage(ui uiStrings, percent int) string {
 	if percent < 0 {
-		return pickString(ui.DownloadProgress, "Downloading…")
+		return ui.DownloadProgress
 	}
 	if percent > 100 {
 		percent = 100
 	}
-	tpl := pickString(ui.DownloadProgressPct, "Downloading… %d%%")
+	tpl := ui.DownloadProgressPct
 	return fmt.Sprintf(tpl, percent)
 }
 

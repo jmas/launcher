@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="{{.HTMLLang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Launcher — Play</title>
+  <title>{{.TitlePlay}}</title>
   <style>
     :root {
       color-scheme: dark;
@@ -140,22 +140,23 @@
 <body>
   <div class="wrap">
     <main class="card">
-      <h1>Відтворити на ТВ</h1>
-      <p class="hint">Вставте посилання (сторінка з відео або прямий потік). Після вставлення відправиться автоматично. На ТВ відтворює <strong>mpv</strong> з <strong>yt-dlp</strong> для веб-сторінок.</p>
+      <h1>{{.PlayHeading}}</h1>
+      <p class="hint">{{.PlayHint}}</p>
       <form id="f">
-        <label for="url">URL</label>
+        <label for="url">{{.URLLabel}}</label>
         <input id="url" name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://…" required>
       </form>
       <div id="status" aria-live="polite"></div>
     </main>
 
     <details class="legend card" id="legend">
-      <summary>Підтримувані сервіси (список mpv / yt-dlp)</summary>
-      <p class="legend-meta" id="legend-meta">Завантаження списку з компʼютера, де запущено лаунчер…</p>
+      <summary>{{.LegendSummary}}</summary>
+      <p class="legend-meta" id="legend-meta">{{.LegendLoading}}</p>
       <div class="legend-scroll loading" id="legend-body" aria-live="polite">…</div>
     </details>
   </div>
   <script>
+    const I18N = {{scriptI18n .}};
     const SESSION_KEY = 'launcher_remote_session';
     const urlEl = document.getElementById('url');
     const statusEl = document.getElementById('status');
@@ -163,6 +164,10 @@
     const legendBody = document.getElementById('legend-body');
     let timer = null;
     let busy = false;
+
+    function fmt(s, n) {
+      return s.replace('%d', String(n));
+    }
 
     function apiHeaders(extra) {
       const h = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
@@ -198,10 +203,7 @@
           return;
         }
         const n = (data.extractors || []).length;
-        let meta = 'Джерело: ' + (data.source || 'yt-dlp');
-        if (data.version) meta += ' · ' + data.version.split('\n')[0];
-        meta += ' · ' + n + ' extractors';
-        legendMeta.textContent = meta;
+        legendMeta.textContent = fmt(I18N.legendCountFmt, n);
         legendBody.className = 'legend-scroll';
         const ul = document.createElement('ul');
         ul.className = 'extractor-list';
@@ -212,7 +214,7 @@
         }
         legendBody.replaceChildren(ul);
       } catch (e) {
-        legendMeta.textContent = 'Не вдалося завантажити список';
+        legendMeta.textContent = I18N.legendFailed;
         legendBody.textContent = e.message || String(e);
         legendBody.className = 'legend-scroll err';
       }
@@ -223,7 +225,7 @@
       if (!url || busy) return;
       busy = true;
       urlEl.value = '';
-      setStatus('Надсилання…', '');
+      setStatus(I18N.statusSending, '');
       try {
         const r = await apiFetch('/api/play', {
           method: 'POST',
@@ -235,11 +237,11 @@
           return;
         }
         if (!r.ok) throw new Error(data.error || r.statusText);
-        setStatus('У черзі на відтворення', 'ok');
+        setStatus(I18N.statusQueued, 'ok');
         urlEl.focus();
       } catch (e) {
         urlEl.value = url;
-        setStatus(e.message || 'Помилка', 'err');
+        setStatus(e.message || I18N.statusError, 'err');
         urlEl.focus();
       } finally {
         busy = false;

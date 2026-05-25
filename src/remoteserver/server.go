@@ -5,13 +5,12 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"html/template"
 	"io"
-	"io/fs"
 	"log"
 	"net"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -23,18 +22,23 @@ type Config struct {
 	Port  int    // 0 = pick free port
 	Iface string // optional bind IP
 	PIN   string // empty = open access
+	WebUI WebUI  // localized page copy (launcher langs)
 }
+
+var pageTemplates = template.Must(
+	template.New("").Funcs(template.FuncMap{"scriptI18n": func(w WebUI) template.JS { return w.ScriptI18n() }}).
+		ParseFS(staticFS, "static/index.html", "static/pin.html"),
+)
 
 // Server serves HTTP on the LAN and queues play URLs for the launcher.
 type Server struct {
-	cfg        Config
+	webUI      WebUI
 	playCh     chan string
 	baseURL    string
 	pin        string
 	sessions   *sessionStore
 	httpSrv    *http.Server
 	extractors ExtractorInfo
-	mu         sync.Mutex
 }
 
 // Start binds HTTP and returns the server and a channel of play URLs.
@@ -54,21 +58,20 @@ func Start(cfg Config) (*Server, error) {
 		baseURL = fmt.Sprintf("http://%s/", hostIP)
 	}
 	pin := strings.TrimSpace(cfg.PIN)
+	webUI := cfg.WebUI
 	s := &Server{
-		cfg:        cfg,
+		webUI:      webUI,
 		playCh:     make(chan string, 8),
 		baseURL:    baseURL,
 		pin:        pin,
 		sessions:   newSessionStore(),
-		extractors: loadExtractorInfo(),
+		extractors: loadExtractorInfo(webUI),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/play", s.handlePlay)
 	mux.HandleFunc("/api/extractors", s.handleExtractors)
 	mux.HandleFunc("/api/unlock", s.handleUnlock)
-	sub, _ := fs.Sub(staticFS, "static")
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(sub))))
 
 	s.httpSrv = &http.Server{
 		Handler:           mux,
@@ -119,22 +122,20 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	name := "static/index.html"
+	tplName := "index.html"
 	if s.pinRequired() && !s.authenticated(r) {
-		name = "static/pin.html"
-	}
-	data, err := fs.ReadFile(staticFS, name)
-	if err != nil {
-		http.Error(w, "page missing", 500)
-		return
+		tplName = "pin.html"
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write(data)
+	if err := pageTemplates.ExecuteTemplate(w, tplName, s.webUI); err != nil {
+		log.Printf("launcher:remote: template %s: %v", tplName, err)
+		http.Error(w, "page error", http.StatusInternalServerError)
+	}
 }
 
 func (s *Server) handleUnlock(w http.ResponseWriter, r *http.Request) {
 	if !s.pinRequired() {
-		writeJSON(w, http.StatusOK, map[string]string{"status": "open"})
+		http.NotFound(w, r)
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -200,12 +201,8 @@ func (s *Server) handlePlay(w http.ResponseWriter, r *http.Request) {
 		URL string `json:"url"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil || strings.TrimSpace(req.URL) == "" {
-		if u := strings.TrimSpace(r.FormValue("url")); u != "" {
-			req.URL = u
-		} else {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing url"})
-			return
-		}
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing url"})
+		return
 	}
 	url := strings.TrimSpace(req.URL)
 	if !isAllowedPlayURL(url) {
@@ -228,8 +225,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func isAllowedPlayURL(u string) bool {
 	low := strings.ToLower(strings.TrimSpace(u))
-	return strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") ||
-		strings.HasPrefix(low, "file://")
+	return strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://")
 }
 
 func listen(port int, iface string) (net.Listener, int, error) {

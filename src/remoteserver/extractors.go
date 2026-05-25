@@ -16,12 +16,12 @@ type ExtractorInfo struct {
 	Unavailable string   `json:"unavailable,omitempty"`
 }
 
-func loadExtractorInfo() ExtractorInfo {
+func loadExtractorInfo(ui WebUI) ExtractorInfo {
 	cmd, name := findYtdlp()
 	if cmd == "" {
 		return ExtractorInfo{
 			Source:      "yt-dlp",
-			Unavailable: "yt-dlp not installed on the launcher host (scripts/install-video.sh)",
+			Unavailable: ui.ExtractorNoYtdlp,
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
@@ -31,7 +31,7 @@ func loadExtractorInfo() ExtractorInfo {
 		log.Printf("launcher:remote: %s --list-extractors: %v", name, err)
 		return ExtractorInfo{
 			Source:      name,
-			Unavailable: "could not read extractor list from " + name,
+			Unavailable: ui.ExtractorListFailed,
 		}
 	}
 	var list []string
@@ -50,15 +50,8 @@ func loadExtractorInfo() ExtractorInfo {
 }
 
 func findYtdlp() (path, name string) {
-	for _, c := range []struct {
-		path, name string
-	}{
-		{"yt-dlp", "yt-dlp"},
-		{"youtube-dl", "youtube-dl"},
-	} {
-		if p, err := exec.LookPath(c.path); err == nil {
-			return p, c.name
-		}
+	if p, err := exec.LookPath("yt-dlp"); err == nil {
+		return p, "yt-dlp"
 	}
 	return "", ""
 }

@@ -99,7 +99,7 @@ func (d *menuDigitPick) flush() (itemNum int, ok bool) {
 
 func applyDigitPick(st *launcherState, itemCount, itemNum int, ui uiStrings) {
 	if itemNum < 1 || itemNum > itemCount {
-		tpl := pickString(ui.DigitItemNotFoundFmt, "Item %d is not in the list (1…%d).")
+		tpl := ui.DigitItemNotFoundFmt
 		st.Banner = fmt.Sprintf(tpl, itemNum, itemCount)
 		return
 	}
@@ -255,7 +255,7 @@ func dispatchMenuInput(
 			}
 			link := strings.TrimSpace(items[st.Sel].URL)
 			if link == "" {
-				st.Banner = pickString(ui.EmptyURL, "This item has no link.")
+				st.Banner = ui.EmptyURL
 				return 0, "", false
 			}
 			return menuActionOpenLink, link, true

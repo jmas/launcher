@@ -251,7 +251,7 @@ if feedback_enabled && [[ -n "$IPC_SOCK" ]]; then
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
     d = json.load(f)
-print(d.get("mpv_osd_playing") or d.get("mpv_osd_loading") or "Playing… %s")
+print(d.get("mpv_osd_playing") or "Playing… %s")
 PY
 )"
     fi

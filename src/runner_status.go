@@ -44,7 +44,7 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 	}
 	subtitle := ""
 	if showCancel {
-		subtitle = pickString(u.ui.PrepCancelHint, "Esc — cancel")
+		subtitle = u.ui.PrepCancelHint
 	}
 	drawModalDialog(sw, sh, lay, theme, modalDialog{
 		Title:        message,

@@ -8,29 +8,26 @@ import (
 	"strings"
 )
 
-// uiStrings — UI copy loaded from langs/*.json (flat JSON for Crowdin, Lokalise, etc.).
+// uiStrings — UI copy from langs/*.json (flat JSON for Crowdin, Lokalise, etc.).
 type uiStrings struct {
-	WindowTitle   string `json:"window_title"`
+	WindowTitle            string `json:"window_title"`
 	MenuHelpline           string `json:"menu_helpline"`
 	MenuRefreshFailedFmt   string `json:"menu_refresh_failed_fmt"`
-	DigitPickFmt  string `json:"digit_pick_fmt"`
-	ItemCountFmt  string `json:"item_count_fmt"`
-	legacyCountFmt string `json:"video_count_fmt"` // legacy key
-	AlertTitle            string `json:"alert_title"`
-	AlertDismiss          string `json:"alert_dismiss"`
-	RunnerMissing         string `json:"runner_missing"`
-	RunnerFailedTitle     string `json:"runner_failed_title"`
-	RunnerFailedGeneric   string `json:"runner_failed_generic"`
-	RunnerExitUnexpected  string `json:"runner_exit_unexpected"`
-	RunnerLauncherTimeout string `json:"runner_launcher_timeout"`
-	RunnerStartFailed     string `json:"runner_start_failed"`
-	RunnerBadUsage        string `json:"runner_bad_usage"`
-	LinkOpenFailed        string `json:"link_open_failed"`
-	LinkInvalidType       string `json:"link_invalid_type"`
-	legacyLinkUnknownType string `json:"link_unknown_type"`
-	LinkEmptyMenu         string `json:"link_empty_menu"`
-	LinkNetwork           string `json:"link_network"`
-	BannerDismiss          string `json:"banner_dismiss"` // legacy → alert_dismiss
+	DigitPickFmt           string `json:"digit_pick_fmt"`
+	ItemCountFmt           string `json:"item_count_fmt"`
+	AlertTitle             string `json:"alert_title"`
+	AlertDismiss           string `json:"alert_dismiss"`
+	RunnerMissing          string `json:"runner_missing"`
+	RunnerFailedTitle      string `json:"runner_failed_title"`
+	RunnerFailedGeneric    string `json:"runner_failed_generic"`
+	RunnerExitUnexpected   string `json:"runner_exit_unexpected"`
+	RunnerLauncherTimeout  string `json:"runner_launcher_timeout"`
+	RunnerStartFailed      string `json:"runner_start_failed"`
+	RunnerBadUsage         string `json:"runner_bad_usage"`
+	LinkOpenFailed         string `json:"link_open_failed"`
+	LinkInvalidType        string `json:"link_invalid_type"`
+	LinkEmptyMenu          string `json:"link_empty_menu"`
+	LinkNetwork            string `json:"link_network"`
 	DigitItemNotFoundFmt   string `json:"digit_item_not_found_fmt"`
 	EmptyURL               string `json:"empty_url"`
 	PrepCancelHint         string `json:"prep_cancel_hint"`
@@ -40,7 +37,28 @@ type uiStrings struct {
 	QuitConfirmMsg         string `json:"quit_confirm_msg"`
 	QuitConfirmHint        string `json:"quit_confirm_hint"`
 	RemotePlayTitle        string `json:"remote_play_title"`
-	RemotePanelCaption     string `json:"remote_panel_caption"`
+
+	RemoteWebTitlePlay         string `json:"remote_web_title_play"`
+	RemoteWebTitlePIN          string `json:"remote_web_title_pin"`
+	RemoteWebPlayHeading       string `json:"remote_web_play_heading"`
+	RemoteWebPlayHint          string `json:"remote_web_play_hint"`
+	RemoteWebURLLabel          string `json:"remote_web_url_label"`
+	RemoteWebLegendSummary     string `json:"remote_web_legend_summary"`
+	RemoteWebLegendLoading     string `json:"remote_web_legend_loading"`
+	RemoteWebLegendCountFmt    string `json:"remote_web_legend_count_fmt"`
+	RemoteWebLegendFailed      string `json:"remote_web_legend_failed"`
+	RemoteWebStatusSending     string `json:"remote_web_status_sending"`
+	RemoteWebStatusQueued      string `json:"remote_web_status_queued"`
+	RemoteWebStatusError       string `json:"remote_web_status_error"`
+	RemoteWebPinHint           string `json:"remote_web_pin_hint"`
+	RemoteWebPinSubmit         string `json:"remote_web_pin_submit"`
+	RemoteWebPinEmpty          string `json:"remote_web_pin_empty"`
+	RemoteWebPinChecking       string `json:"remote_web_pin_checking"`
+	RemoteWebPinWrong          string `json:"remote_web_pin_wrong"`
+	RemoteWebPinOk             string `json:"remote_web_pin_ok"`
+	RemoteWebPinOfflineFmt     string `json:"remote_web_pin_offline_fmt"`
+	RemoteWebExtractorNoYtdlp  string `json:"remote_web_extractor_no_ytdlp"`
+	RemoteWebExtractorListFail string `json:"remote_web_extractor_list_failed"`
 }
 
 func localeTag(s string) string {
@@ -83,7 +101,6 @@ func uiForLocale(lang string) (uiStrings, error) {
 	return merged, nil
 }
 
-// langsDir — каталог з en.json, uk.json тощо. LAUNCHER_LANGS_DIR; інакше langs/ біля exe; інакше langs/ (cwd).
 func langsDir() string {
 	if d := strings.TrimSpace(os.Getenv("LAUNCHER_LANGS_DIR")); d != "" {
 		return d
@@ -110,12 +127,11 @@ func loadLangFile(lang string) (uiStrings, error) {
 	if err := json.Unmarshal(b, &s); err != nil {
 		return uiStrings{}, fmt.Errorf("parse %s: %w", path, err)
 	}
-	applyLegacyLangKeys(&s)
 	if strings.TrimSpace(s.AlertTitle) == "" {
 		s.AlertTitle = "Error"
 	}
 	if strings.TrimSpace(s.AlertDismiss) == "" {
-		s.AlertDismiss = pickString(s.BannerDismiss, "(Esc/← or Enter/→ — dismiss)")
+		s.AlertDismiss = "Press Enter or Esc to close"
 	}
 	if strings.TrimSpace(s.RunnerMissing) == "" {
 		s.RunnerMissing = `No runner for %q (expected runners/%s.sh)`
@@ -124,16 +140,7 @@ func loadLangFile(lang string) (uiStrings, error) {
 	return s, nil
 }
 
-func applyLegacyLangKeys(s *uiStrings) {
-	if strings.TrimSpace(s.ItemCountFmt) == "" {
-		s.ItemCountFmt = s.legacyCountFmt
-	}
-	if strings.TrimSpace(s.LinkInvalidType) == "" {
-		s.LinkInvalidType = s.legacyLinkUnknownType
-	}
-}
-
-func defaultRunnerStrings(s *uiStrings) {
+func finalizeUIStrings(s *uiStrings) {
 	if strings.TrimSpace(s.ItemCountFmt) == "" {
 		s.ItemCountFmt = "%d / %d"
 	}
@@ -185,48 +192,65 @@ func defaultRunnerStrings(s *uiStrings) {
 	if strings.TrimSpace(s.CacheReady) == "" {
 		s.CacheReady = "Ready (cached)"
 	}
-}
-
-func finalizeUIStrings(s *uiStrings) {
-	defaultRunnerStrings(s)
-	if strings.TrimSpace(s.BannerDismiss) == "" {
-		s.BannerDismiss = s.AlertDismiss
+	if strings.TrimSpace(s.MenuRefreshFailedFmt) == "" {
+		s.MenuRefreshFailedFmt = "Could not refresh menu: %s"
 	}
-}
-
-func bannerDismissText(ui uiStrings) string {
-	return pickString(ui.BannerDismiss, ui.AlertDismiss)
+	if strings.TrimSpace(s.RemotePlayTitle) == "" {
+		s.RemotePlayTitle = "Cast from remote device"
+	}
 }
 
 func mergeUIStrings(base, over uiStrings) uiStrings {
 	return uiStrings{
-		WindowTitle:           pickString(over.WindowTitle, base.WindowTitle),
-		MenuHelpline:            pickString(over.MenuHelpline, base.MenuHelpline),
-		MenuRefreshFailedFmt:    pickString(over.MenuRefreshFailedFmt, base.MenuRefreshFailedFmt),
-		DigitPickFmt:            pickString(over.DigitPickFmt, base.DigitPickFmt),
-		ItemCountFmt:          pickString(over.ItemCountFmt, pickString(over.legacyCountFmt, base.ItemCountFmt)),
-		AlertTitle:            pickString(over.AlertTitle, base.AlertTitle),
-		AlertDismiss:          pickString(over.AlertDismiss, base.AlertDismiss),
-		RunnerMissing:         pickString(over.RunnerMissing, base.RunnerMissing),
-		RunnerFailedTitle:     pickString(over.RunnerFailedTitle, base.RunnerFailedTitle),
-		RunnerFailedGeneric:   pickString(over.RunnerFailedGeneric, base.RunnerFailedGeneric),
-		RunnerExitUnexpected:  pickString(over.RunnerExitUnexpected, base.RunnerExitUnexpected),
-		RunnerLauncherTimeout: pickString(over.RunnerLauncherTimeout, base.RunnerLauncherTimeout),
-		RunnerStartFailed:     pickString(over.RunnerStartFailed, base.RunnerStartFailed),
-		RunnerBadUsage:        pickString(over.RunnerBadUsage, base.RunnerBadUsage),
-		LinkOpenFailed:        pickString(over.LinkOpenFailed, base.LinkOpenFailed),
-		LinkInvalidType:       pickString(over.LinkInvalidType, pickString(over.legacyLinkUnknownType, base.LinkInvalidType)),
-		LinkEmptyMenu:         pickString(over.LinkEmptyMenu, base.LinkEmptyMenu),
-		LinkNetwork:           pickString(over.LinkNetwork, base.LinkNetwork),
-		BannerDismiss:        pickString(over.BannerDismiss, base.BannerDismiss),
-		DigitItemNotFoundFmt: pickString(over.DigitItemNotFoundFmt, base.DigitItemNotFoundFmt),
-		EmptyURL:             pickString(over.EmptyURL, base.EmptyURL),
-		PrepCancelHint:       pickString(over.PrepCancelHint, base.PrepCancelHint),
-		DownloadProgress:     pickString(over.DownloadProgress, base.DownloadProgress),
-		DownloadProgressPct:  pickString(over.DownloadProgressPct, base.DownloadProgressPct),
-		CacheReady:           pickString(over.CacheReady, base.CacheReady),
-		QuitConfirmMsg:       pickString(over.QuitConfirmMsg, base.QuitConfirmMsg),
-		QuitConfirmHint:      pickString(over.QuitConfirmHint, base.QuitConfirmHint),
+		WindowTitle:            pickString(over.WindowTitle, base.WindowTitle),
+		MenuHelpline:           pickString(over.MenuHelpline, base.MenuHelpline),
+		MenuRefreshFailedFmt:   pickString(over.MenuRefreshFailedFmt, base.MenuRefreshFailedFmt),
+		DigitPickFmt:           pickString(over.DigitPickFmt, base.DigitPickFmt),
+		ItemCountFmt:           pickString(over.ItemCountFmt, base.ItemCountFmt),
+		AlertTitle:             pickString(over.AlertTitle, base.AlertTitle),
+		AlertDismiss:           pickString(over.AlertDismiss, base.AlertDismiss),
+		RunnerMissing:          pickString(over.RunnerMissing, base.RunnerMissing),
+		RunnerFailedTitle:      pickString(over.RunnerFailedTitle, base.RunnerFailedTitle),
+		RunnerFailedGeneric:    pickString(over.RunnerFailedGeneric, base.RunnerFailedGeneric),
+		RunnerExitUnexpected:   pickString(over.RunnerExitUnexpected, base.RunnerExitUnexpected),
+		RunnerLauncherTimeout:  pickString(over.RunnerLauncherTimeout, base.RunnerLauncherTimeout),
+		RunnerStartFailed:      pickString(over.RunnerStartFailed, base.RunnerStartFailed),
+		RunnerBadUsage:         pickString(over.RunnerBadUsage, base.RunnerBadUsage),
+		LinkOpenFailed:         pickString(over.LinkOpenFailed, base.LinkOpenFailed),
+		LinkInvalidType:        pickString(over.LinkInvalidType, base.LinkInvalidType),
+		LinkEmptyMenu:          pickString(over.LinkEmptyMenu, base.LinkEmptyMenu),
+		LinkNetwork:            pickString(over.LinkNetwork, base.LinkNetwork),
+		DigitItemNotFoundFmt:   pickString(over.DigitItemNotFoundFmt, base.DigitItemNotFoundFmt),
+		EmptyURL:               pickString(over.EmptyURL, base.EmptyURL),
+		PrepCancelHint:         pickString(over.PrepCancelHint, base.PrepCancelHint),
+		DownloadProgress:       pickString(over.DownloadProgress, base.DownloadProgress),
+		DownloadProgressPct:    pickString(over.DownloadProgressPct, base.DownloadProgressPct),
+		CacheReady:             pickString(over.CacheReady, base.CacheReady),
+		QuitConfirmMsg:         pickString(over.QuitConfirmMsg, base.QuitConfirmMsg),
+		QuitConfirmHint:        pickString(over.QuitConfirmHint, base.QuitConfirmHint),
+		RemotePlayTitle:        pickString(over.RemotePlayTitle, base.RemotePlayTitle),
+
+		RemoteWebTitlePlay:         pickString(over.RemoteWebTitlePlay, base.RemoteWebTitlePlay),
+		RemoteWebTitlePIN:          pickString(over.RemoteWebTitlePIN, base.RemoteWebTitlePIN),
+		RemoteWebPlayHeading:       pickString(over.RemoteWebPlayHeading, base.RemoteWebPlayHeading),
+		RemoteWebPlayHint:          pickString(over.RemoteWebPlayHint, base.RemoteWebPlayHint),
+		RemoteWebURLLabel:          pickString(over.RemoteWebURLLabel, base.RemoteWebURLLabel),
+		RemoteWebLegendSummary:     pickString(over.RemoteWebLegendSummary, base.RemoteWebLegendSummary),
+		RemoteWebLegendLoading:     pickString(over.RemoteWebLegendLoading, base.RemoteWebLegendLoading),
+		RemoteWebLegendCountFmt:    pickString(over.RemoteWebLegendCountFmt, base.RemoteWebLegendCountFmt),
+		RemoteWebLegendFailed:      pickString(over.RemoteWebLegendFailed, base.RemoteWebLegendFailed),
+		RemoteWebStatusSending:     pickString(over.RemoteWebStatusSending, base.RemoteWebStatusSending),
+		RemoteWebStatusQueued:      pickString(over.RemoteWebStatusQueued, base.RemoteWebStatusQueued),
+		RemoteWebStatusError:       pickString(over.RemoteWebStatusError, base.RemoteWebStatusError),
+		RemoteWebPinHint:           pickString(over.RemoteWebPinHint, base.RemoteWebPinHint),
+		RemoteWebPinSubmit:         pickString(over.RemoteWebPinSubmit, base.RemoteWebPinSubmit),
+		RemoteWebPinEmpty:          pickString(over.RemoteWebPinEmpty, base.RemoteWebPinEmpty),
+		RemoteWebPinChecking:       pickString(over.RemoteWebPinChecking, base.RemoteWebPinChecking),
+		RemoteWebPinWrong:          pickString(over.RemoteWebPinWrong, base.RemoteWebPinWrong),
+		RemoteWebPinOk:             pickString(over.RemoteWebPinOk, base.RemoteWebPinOk),
+		RemoteWebPinOfflineFmt:     pickString(over.RemoteWebPinOfflineFmt, base.RemoteWebPinOfflineFmt),
+		RemoteWebExtractorNoYtdlp:  pickString(over.RemoteWebExtractorNoYtdlp, base.RemoteWebExtractorNoYtdlp),
+		RemoteWebExtractorListFail: pickString(over.RemoteWebExtractorListFail, base.RemoteWebExtractorListFail),
 	}
 }
 
@@ -263,7 +287,6 @@ func normalizeLang(v string) string {
 	}
 }
 
-// acceptLanguageHeader returns an Accept-Language value for remote menu/descriptor requests.
 func acceptLanguageHeader(lang string) string {
 	switch normalizeLang(lang) {
 	case "uk":

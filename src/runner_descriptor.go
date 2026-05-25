@@ -230,7 +230,7 @@ func applyDescriptorDownloadable(ctx context.Context, descPath string, prep *Pre
 	progress := prep.Progress
 	if progress != nil {
 		if cached {
-			progress(formatCacheReadyMessage(ui), 100)
+			progress(ui.CacheReady, 100)
 		} else {
 			progress(formatDownloadProgressMessage(ui, -1), -1)
 		}

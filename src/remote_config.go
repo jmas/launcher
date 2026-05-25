@@ -40,7 +40,40 @@ func remotePINFromEnv() string {
 	return strings.TrimSpace(os.Getenv("LAUNCHER_REMOTE_PIN"))
 }
 
-func startRemoteServerIfEnabled() *remoteserver.Server {
+func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
+	return remoteserver.WebUI{
+		Lang: lang,
+
+		TitlePlay: ui.RemoteWebTitlePlay,
+		TitlePIN:  ui.RemoteWebTitlePIN,
+
+		PlayHeading: ui.RemoteWebPlayHeading,
+		PlayHint:    ui.RemoteWebPlayHint,
+		URLLabel:    ui.RemoteWebURLLabel,
+
+		LegendSummary: ui.RemoteWebLegendSummary,
+		LegendLoading: ui.RemoteWebLegendLoading,
+
+		PinHint:   ui.RemoteWebPinHint,
+		PinSubmit: ui.RemoteWebPinSubmit,
+
+		ExtractorNoYtdlp:    ui.RemoteWebExtractorNoYtdlp,
+		ExtractorListFailed: ui.RemoteWebExtractorListFail,
+
+		LegendCountFmt: ui.RemoteWebLegendCountFmt,
+		LegendFailed:   ui.RemoteWebLegendFailed,
+		StatusSending:  ui.RemoteWebStatusSending,
+		StatusQueued:   ui.RemoteWebStatusQueued,
+		StatusError:    ui.RemoteWebStatusError,
+		PinEmpty:       ui.RemoteWebPinEmpty,
+		PinChecking:    ui.RemoteWebPinChecking,
+		PinWrong:       ui.RemoteWebPinWrong,
+		PinOk:          ui.RemoteWebPinOk,
+		PinOfflineFmt:  ui.RemoteWebPinOfflineFmt,
+	}
+}
+
+func startRemoteServerIfEnabled(ui uiStrings, lang string) *remoteserver.Server {
 	if !remoteEnabledFromEnv() {
 		return nil
 	}
@@ -48,6 +81,7 @@ func startRemoteServerIfEnabled() *remoteserver.Server {
 		Port:  remotePortFromEnv(),
 		Iface: remoteIfaceFromEnv(),
 		PIN:   remotePINFromEnv(),
+		WebUI: remoteWebUI(ui, lang),
 	})
 	if err != nil {
 		log.Printf("launcher:remote: disabled: %v", err)
