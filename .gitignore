@@ -11,13 +11,8 @@
 coverage.out
 coverage.html
 
-# Fetched menu art (scripts/fetch-content-images.sh)
-/content/images/icons/**
-/content/images/backgrounds/**
-
-# NES ROMs and install archives (scripts/install-nes-emulator.sh; see content/nes/roms/README.txt)
-/content/nes/roms/*.nes
-/content/nes/*.zip
+# Demo menus and assets (separate repo: scripts/fetch-content.sh)
+/content/*
 
 # macOS
 .DS_Store

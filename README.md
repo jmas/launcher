@@ -31,14 +31,15 @@ content/menu.json              → головний екран (3 розділи
 ## Швидкий старт
 
 ```bash
-./scripts/install-all.sh   # залежності (macOS / Linux)
+./scripts/install-all.sh      # залежності (macOS / Linux)
+./scripts/fetch-content.sh    # меню та JSON з [launcher-content](https://github.com/jmas/launcher-content) → content/
 ./build.sh
-./run.sh                   # те саме, що: ./launcher content/menu.json
+./run.sh                      # те саме, що: ./launcher content/menu.json
 ```
 
 Перевірити установку без змін у системі: `./scripts/check-deps.sh`
 
-Окремо: `install-build-deps.sh`, `install-video.sh`, `install-nes-emulator.sh`.
+Окремо: `install-build-deps.sh`, `install-video.sh`, `install-nes-emulator.sh` (ROM для NES), `fetch-content-images.sh` (якщо потрібні додаткові іконки/фони).
 
 ## Запуск
 
@@ -76,10 +77,10 @@ content/menu.json              → головний екран (3 розділи
 
 | Каталог | Для кого | Зміст |
 |---------|----------|--------|
-| `content/` | Редактор контенту | JSON меню та посилання на медіа/ігри |
+| `content/` | Редактор контенту | JSON меню (окремий репозиторій [launcher-content](https://github.com/jmas/launcher-content); `./scripts/fetch-content.sh`) |
 | `runners/` | Інтеграція з програмами | Bash: mpv, RetroArch |
 | `langs/` | Переклад UI | `uk.json`, `en.json` |
 | `src/` | Розробка лаунчера | Go + Raylib |
 | `scripts/` | Перша установка | Homebrew / apt, демо-ROM |
 
-Готові приклади: `content/menu.json`, `content/youtube/`, `content/nes/`.
+Після `./scripts/fetch-content.sh`: `content/menu.json`, `content/youtube/`, `content/nes/`.
