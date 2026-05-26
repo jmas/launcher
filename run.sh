@@ -11,6 +11,15 @@ if [[ ! -x "$BIN" ]]; then
   exit 1
 fi
 
+# Load local .env if present (project-root). Format must be shell-compatible:
+# KEY=value (quotes ok), lines starting with # are comments.
+if [[ -f ".env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source ".env"
+  set +a
+fi
+
 # Larger UI (spacing, thumbnails, fonts). Override: LAUNCHER_UI_SCALE=1 ./run.sh
 export LAUNCHER_UI_SCALE="${LAUNCHER_UI_SCALE:-1.575}"
 # Menu background image strength (0…1). Override: LAUNCHER_BG_OPACITY=0.5 ./run.sh

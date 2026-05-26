@@ -17,3 +17,6 @@ coverage.html
 
 # macOS
 .DS_Store
+
+# Local env config (loaded by run.sh)
+.env
