@@ -7,8 +7,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	rl "github.com/gen2brain/raylib-go/raylib"
 	"launcher-test/src/remoteserver"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // menuScreenPaint draws one menu frame (caller wraps BeginDrawing/EndDrawing).
