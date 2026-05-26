@@ -88,6 +88,7 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 type runnerExecHooks struct {
 	onHide   func() bool
 	statusUI *runnerStatusUI
+	stopCh   <-chan struct{} // receives when remote Stop is pressed
 }
 
 // parseLauncherStatusLine reports whether the line was a LAUNCHER_STATUS protocol message.

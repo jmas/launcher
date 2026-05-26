@@ -87,10 +87,10 @@
     #status.ok { color: var(--accent); }
     #status.err { color: var(--err); }
 
-    details.legend {
+    details.fold {
       padding: 0.75rem 1rem;
     }
-    details.legend summary {
+    details.fold summary {
       cursor: pointer;
       font-size: 0.8125rem;
       font-weight: 600;
@@ -98,12 +98,13 @@
       list-style: none;
       user-select: none;
     }
-    details.legend summary::-webkit-details-marker { display: none; }
-    details.legend summary::before {
+    details.fold summary::-webkit-details-marker { display: none; }
+    details.fold summary::before {
       content: "▸ ";
       color: var(--accent);
     }
-    details.legend[open] summary::before { content: "▾ "; }
+    details.fold[open] summary::before { content: "▾ "; }
+    details.fold[open] summary { margin-bottom: 0.5rem; }
     .legend-meta {
       margin: 0.5rem 0 0.35rem;
       font-size: 0.75rem;
@@ -135,11 +136,95 @@
     }
     .legend-scroll.loading { color: var(--muted); font-style: italic; }
     .legend-scroll.err { color: var(--err); }
+
+    .menu-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .menu-head h2 { font-size: 1.125rem; font-weight: 600; margin: 0; }
+    .menu-sub { margin: 0.2rem 0 0; font-size: 0.8125rem; color: var(--muted); line-height: 1.35; }
+    .btn-back {
+      flex-shrink: 0;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border: 1px solid var(--input-border);
+      border-radius: 0.5rem;
+      background: var(--input-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-back:disabled { opacity: 0.35; cursor: default; }
+    .menu-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 18rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .menu-list li { margin: 0; }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 0.85rem;
+      border: 1px solid transparent;
+      border-radius: 0.5rem;
+      background: var(--scroll-bg);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+    .menu-item:hover:not(:disabled):not(.selected) { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .menu-item:disabled { opacity: 0.45; cursor: default; }
+    .menu-item.selected {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--scroll-bg));
+    }
+    .menu-item-title { display: block; font-size: 0.9375rem; font-weight: 500; }
+    .menu-item-sub { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: var(--muted); }
+    .menu-busy { font-size: 0.8125rem; color: var(--muted); margin: 0; line-height: 1.4; }
+    .menu-busy.err { color: var(--err); }
+    .section-gap { margin-top: 0.25rem; }
+    .btn-close {
+      width: 100%;
+      margin-top: 0.75rem;
+      padding: 0.9rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 0.5rem;
+      background: var(--err);
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-close:disabled { opacity: 0.5; cursor: default; }
+    @media (prefers-color-scheme: light) {
+      .btn-close { color: #fff; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <main class="card">
+    <section class="card" id="playback-panel" hidden aria-labelledby="playback-heading">
+      <h2 id="playback-heading" style="font-size:1.125rem;font-weight:600;margin:0 0 0.35rem">{{.PlaybackHeading}}</h2>
+      <p class="hint" style="margin-bottom:0">{{.PlaybackHint}}</p>
+      <button type="button" class="btn-close" id="playback-close">{{.PlaybackClose}}</button>
+      <p class="menu-busy" id="playback-status" style="margin-top:0.85rem;min-height:1.25rem" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="menu-panel" aria-labelledby="menu-heading">
+      <div class="menu-head">
+        <div>
+          <h2 id="menu-heading">{{.MenuHeading}}</h2>
+          <p class="menu-sub" id="menu-subtitle">{{.MenuHint}}</p>
+        </div>
+        <button type="button" class="btn-back" id="menu-back" disabled hidden>{{.MenuBack}}</button>
+      </div>
+      <p class="menu-busy" id="menu-busy" hidden>{{.MenuBusy}}</p>
+      <ol class="menu-list" id="menu-list" aria-live="polite"></ol>
+    </section>
+
+    <main class="card section-gap">
       <h1>{{.PlayHeading}}</h1>
       <p class="hint">{{.PlayHint}}</p>
       <form id="f">
@@ -149,7 +234,17 @@
       <div id="status" aria-live="polite"></div>
     </main>
 
-    <details class="legend card" id="legend">
+    <details class="fold card section-gap" id="menu-open-panel">
+      <summary>{{.OpenMenuHeading}}</summary>
+      <p class="hint">{{.OpenMenuHint}}</p>
+      <form id="menu-open-f">
+        <label for="menu-url">{{.OpenMenuLabel}}</label>
+        <input id="menu-url" name="menuUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/menu.json">
+      </form>
+      <div id="menu-open-status" class="menu-busy" aria-live="polite" style="margin-top:0.85rem;min-height:1.25rem"></div>
+    </details>
+
+    <details class="fold card" id="legend">
       <summary>{{.LegendSummary}}</summary>
       <p class="legend-meta" id="legend-meta">{{.LegendLoading}}</p>
       <div class="legend-scroll loading" id="legend-body" aria-live="polite">…</div>
@@ -162,8 +257,23 @@
     const statusEl = document.getElementById('status');
     const legendMeta = document.getElementById('legend-meta');
     const legendBody = document.getElementById('legend-body');
+    const menuSubtitle = document.getElementById('menu-subtitle');
+    const menuBack = document.getElementById('menu-back');
+    const menuBusy = document.getElementById('menu-busy');
+    const menuList = document.getElementById('menu-list');
+    const menuURLEl = document.getElementById('menu-url');
+    const menuOpenStatus = document.getElementById('menu-open-status');
+    const menuPanel = document.getElementById('menu-panel');
+    const playbackPanel = document.getElementById('playback-panel');
+    const playbackClose = document.getElementById('playback-close');
+    const playbackStatus = document.getElementById('playback-status');
     let timer = null;
+    let menuOpenTimer = null;
     let busy = false;
+    let menuNavBusy = false;
+    let stopBusy = false;
+    let menuRefreshSeq = 0;
+    let menuListSignature = '';
 
     function fmt(s, n) {
       return s.replace('%d', String(n));
@@ -248,7 +358,237 @@
       }
     }
 
+    function setMenuOpenStatus(msg, kind) {
+      menuOpenStatus.textContent = msg || '';
+      menuOpenStatus.className = 'menu-busy' + (kind === 'err' ? ' err' : kind === 'ok' ? '' : '');
+      if (kind === 'ok') menuOpenStatus.style.color = 'var(--accent)';
+      else menuOpenStatus.style.color = '';
+    }
+
+    async function postMenuNav(body) {
+      const r = await apiFetch('/api/menu/nav', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401) {
+        location.replace('/');
+        return false;
+      }
+      if (!r.ok) throw new Error(data.error || r.statusText);
+      return true;
+    }
+
+    async function navSelect(index) {
+      if (menuNavBusy) return;
+      menuNavBusy = true;
+      try {
+        await postMenuNav({ action: 'select', index });
+        await refreshMenu();
+      } catch (e) {
+        menuBusy.hidden = false;
+        menuBusy.textContent = e.message || I18N.statusError;
+        menuBusy.className = 'menu-busy err';
+      } finally {
+        menuNavBusy = false;
+      }
+    }
+
+    async function navBack() {
+      if (menuNavBusy) return;
+      menuNavBusy = true;
+      try {
+        await postMenuNav({ action: 'back' });
+        await refreshMenu();
+      } catch (e) {
+        menuBusy.hidden = false;
+        menuBusy.textContent = e.message || I18N.statusError;
+        menuBusy.className = 'menu-busy err';
+      } finally {
+        menuNavBusy = false;
+      }
+    }
+
+    async function stopPlayback() {
+      if (stopBusy) return;
+      stopBusy = true;
+      playbackClose.disabled = true;
+      playbackStatus.textContent = I18N.statusStopping;
+      playbackStatus.style.color = 'var(--muted)';
+      try {
+        const r = await apiFetch('/api/stop', { method: 'POST', body: '{}' });
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 401) {
+          location.replace('/');
+          return;
+        }
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        playbackStatus.textContent = I18N.statusQueued;
+        playbackStatus.style.color = 'var(--accent)';
+        await refreshMenu();
+      } catch (e) {
+        playbackStatus.textContent = e.message || I18N.statusError;
+        playbackStatus.style.color = 'var(--err)';
+      } finally {
+        stopBusy = false;
+        playbackClose.disabled = false;
+      }
+    }
+
+    function menuSelectedIndex(data) {
+      const items = data.items || [];
+      if (!items.length) return -1;
+      let sel = Number(data.selected);
+      if (!Number.isFinite(sel)) sel = 0;
+      sel = Math.trunc(sel);
+      if (sel < 0) sel = 0;
+      if (sel >= items.length) sel = items.length - 1;
+      return sel;
+    }
+
+    function menuItemsSignature(items) {
+      return (items || []).map((it) => (it.title || '') + '\0' + (it.subtitle || '')).join('\n');
+    }
+
+    function applyMenuSelection(sel) {
+      menuList.querySelectorAll('.menu-item').forEach((btn, i) => {
+        btn.classList.toggle('selected', i === sel);
+        btn.disabled = menuNavBusy;
+      });
+    }
+
+    function buildMenuList(items, sel) {
+      const frag = document.createDocumentFragment();
+      items.forEach((it, i) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'menu-item' + (i === sel ? ' selected' : '');
+        btn.disabled = menuNavBusy;
+        const title = document.createElement('span');
+        title.className = 'menu-item-title';
+        title.textContent = it.title || ('#' + (i + 1));
+        btn.appendChild(title);
+        const subIt = (it.subtitle || '').trim();
+        if (subIt) {
+          const sp = document.createElement('span');
+          sp.className = 'menu-item-sub';
+          sp.textContent = subIt;
+          btn.appendChild(sp);
+        }
+        btn.addEventListener('click', () => navSelect(i));
+        li.appendChild(btn);
+        frag.appendChild(li);
+      });
+      menuList.replaceChildren(frag);
+    }
+
+    function renderMenu(data) {
+      const playing = !!data.playing;
+      playbackPanel.hidden = !playing;
+      menuPanel.hidden = playing;
+      if (playing) {
+        playbackStatus.textContent = '';
+        playbackStatus.style.color = '';
+      }
+
+      menuSubtitle.textContent = I18N.menuHint || '';
+      menuSubtitle.hidden = !menuSubtitle.textContent;
+
+      const canUse = !!data.available;
+      menuBusy.hidden = canUse || playing;
+      menuBusy.className = 'menu-busy';
+      if (playing) {
+        menuList.replaceChildren();
+        menuListSignature = '';
+        menuBack.hidden = true;
+        menuBack.disabled = true;
+        return;
+      }
+      if (!canUse) {
+        menuBusy.textContent = I18N.menuBusy;
+        menuList.replaceChildren();
+        menuListSignature = '';
+        menuBack.hidden = true;
+        menuBack.disabled = true;
+        return;
+      }
+
+      menuBack.hidden = !data.canBack;
+      menuBack.disabled = !data.canBack || menuNavBusy;
+
+      const items = data.items || [];
+      const sel = menuSelectedIndex(data);
+      const sig = menuItemsSignature(items);
+      if (sig === menuListSignature && menuList.childElementCount === items.length) {
+        applyMenuSelection(sel);
+        return;
+      }
+      menuListSignature = sig;
+      buildMenuList(items, sel);
+    }
+
+    async function refreshMenu() {
+      const seq = ++menuRefreshSeq;
+      try {
+        const r = await apiFetch('/api/menu', { method: 'GET', headers: {} });
+        const data = await r.json();
+        if (seq !== menuRefreshSeq) return;
+        if (r.status === 401) {
+          location.replace('/');
+          return;
+        }
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        renderMenu(data);
+      } catch (e) {
+        if (seq !== menuRefreshSeq) return;
+        menuBusy.hidden = false;
+        menuBusy.textContent = e.message || I18N.menuLoading;
+        menuBusy.className = 'menu-busy err';
+        menuList.replaceChildren();
+        menuListSignature = '';
+      }
+    }
+
+    async function submitMenuURL(raw) {
+      const url = (raw || '').trim();
+      if (!url || menuNavBusy) return;
+      menuNavBusy = true;
+      menuURLEl.value = '';
+      setMenuOpenStatus(I18N.statusSending, '');
+      try {
+        await postMenuNav({ action: 'open_menu', url });
+        setMenuOpenStatus(I18N.statusQueued, 'ok');
+        await refreshMenu();
+        menuURLEl.focus();
+      } catch (e) {
+        menuURLEl.value = url;
+        setMenuOpenStatus(e.message || I18N.statusError, 'err');
+        menuURLEl.focus();
+      } finally {
+        menuNavBusy = false;
+      }
+    }
+
+    playbackClose.addEventListener('click', () => stopPlayback());
+    menuBack.addEventListener('click', () => navBack());
+    menuURLEl.addEventListener('input', () => {
+      clearTimeout(menuOpenTimer);
+      menuOpenTimer = setTimeout(() => submitMenuURL(menuURLEl.value), 600);
+    });
+    menuURLEl.addEventListener('paste', () => {
+      clearTimeout(menuOpenTimer);
+      menuOpenTimer = setTimeout(() => submitMenuURL(menuURLEl.value), 150);
+    });
+    document.getElementById('menu-open-f').addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearTimeout(menuOpenTimer);
+      submitMenuURL(menuURLEl.value);
+    });
+
     loadExtractors();
+    refreshMenu();
+    setInterval(refreshMenu, 1500);
 
     urlEl.addEventListener('input', () => {
       clearTimeout(timer);

@@ -80,5 +80,6 @@ func handleRemotePlayURL(p openLinkParams, url string) bool {
 		loadMenuFont:      p.loadMenuFont,
 		hooks:             hooks,
 		didHide:           &didHide,
+		remote:            p.remote,
 	})
 }

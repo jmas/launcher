@@ -46,6 +46,9 @@ func runnerExitIsFailure(err error, stderr string) bool {
 	if err == nil {
 		return false
 	}
+	if errors.Is(err, errRunnerStopped) {
+		return false
+	}
 	if len(extractERRORLines(stderr)) > 0 {
 		return true
 	}

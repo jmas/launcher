@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+
+	"launcher-test/src/remoteserver"
 )
 
 // runLauncher — головний цикл: меню → runner → назад у меню.
@@ -114,6 +116,22 @@ func runLauncher() {
 			}
 			st.latchActionKeysUntilRelease()
 			continue
+		case menuActionOpenMenu:
+			url := strings.TrimSpace(navTarget)
+			cfg, err := loadMenuConfig(url)
+			if err != nil {
+				st := nav.CurrentState()
+				st.Banner = fmt.Sprintf(ui.MenuRefreshFailedFmt, err)
+				st.latchActionKeysUntilRelease()
+				continue
+			}
+			nav.Reset(cfg, url)
+			st := nav.CurrentState()
+			st.Mode = menuUIModeBrowse
+			st.latchActionKeysUntilRelease()
+			reloadMenuAssets()
+			setMenuWindowTitle()
+			continue
 		case menuActionPlayURL:
 			if handleRemotePlayURL(openLinkParams{
 				nav:               nav,
@@ -125,23 +143,25 @@ func runLauncher() {
 				closeBeforeRunner: closeBeforeRunner,
 				reloadMenuAssets:  reloadMenuAssets,
 				loadMenuFont:      loadMenuFont,
+				remote:            remoteSrv,
 			}, navTarget) {
 				return
 			}
 			continue
 		case menuActionOpenLink:
 			if handleMenuOpenLink(openLinkParams{
-				nav:               nav,
-				navTarget:         navTarget,
-				menu:              menu,
-				st:                st,
-				ui:                ui,
-				uiFonts:           &uiFonts,
-				backdrop:          backdrop,
-				closeBeforeRunner: closeBeforeRunner,
-				reloadMenuAssets:  reloadMenuAssets,
-				loadMenuFont:      loadMenuFont,
+				nav:                nav,
+				navTarget:          navTarget,
+				menu:               menu,
+				st:                 st,
+				ui:                 ui,
+				uiFonts:            &uiFonts,
+				backdrop:           backdrop,
+				closeBeforeRunner:  closeBeforeRunner,
+				reloadMenuAssets:   reloadMenuAssets,
+				loadMenuFont:       loadMenuFont,
 				setMenuWindowTitle: setMenuWindowTitle,
+				remote:             remoteSrv,
 			}) {
 				return
 			}
@@ -163,6 +183,7 @@ type openLinkParams struct {
 	reloadMenuAssets   func()
 	loadMenuFont       func()
 	setMenuWindowTitle func()
+	remote             *remoteserver.Server
 }
 
 // handleMenuOpenLink resolves the item URL and runs a runner when needed.
@@ -218,6 +239,7 @@ func handleMenuOpenLink(p openLinkParams) (quit bool) {
 		loadMenuFont:      p.loadMenuFont,
 		hooks:             hooks,
 		didHide:           &didHideLauncher,
+		remote:            p.remote,
 	})
 }
 
@@ -234,15 +256,29 @@ type runnerItemParams struct {
 	loadMenuFont             func()
 	hooks                    runnerExecHooks
 	didHide                  *bool
+	remote                   *remoteserver.Server
 }
 
 // runRunnerForMenuItem prepares the descriptor, runs the runner script, shows errors.
 // Returns true when the window was closed and the app should quit.
 func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
-	prepCtx, cancelPrep := context.WithCancel(context.Background())
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	defer cancelRun()
+
+	var stopNotify chan struct{}
+	if p.remote != nil {
+		stopNotify = make(chan struct{}, 1)
+	}
+	defer attachRemoteRunner(p.remote, cancelRun, stopNotify)()
+	p.hooks.stopCh = stopNotify
+
+	prepCtx, cancelPrep := context.WithCancel(runCtx)
 	defer cancelPrep()
 	shouldCancelPrep := func() bool {
-		return rl.WindowShouldClose() || rl.IsKeyPressed(rl.KeyEscape)
+		if runCtx.Err() != nil {
+			return true
+		}
+		return (rl.WindowShouldClose() && quitAllowedFromEnv()) || rl.IsKeyPressed(rl.KeyEscape)
 	}
 	prep := &PrepCallbacks{
 		Context: prepCtx,
@@ -289,7 +325,7 @@ func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
 			rl.ToggleFullscreen()
 		}
 	}
-	if !p.closeBeforeRunner && rl.WindowShouldClose() {
+	if !p.closeBeforeRunner && rl.WindowShouldClose() && quitAllowedFromEnv() {
 		return true
 	}
 	if runnerExitIsFailure(runErr, stderrTail) {

@@ -9,6 +9,19 @@ fail() {
   exit 1
 }
 
+# BSD/macOS mktemp only substitutes trailing XXXXXX (not *.suffix in the template).
+launcher_mktemp() {
+  local suffix="${1:-}" base path
+  base="$(mktemp "${TMPDIR:-/tmp}/launcher-video.XXXXXX")"
+  if [[ -n "$suffix" ]]; then
+    path="${base}${suffix}"
+    mv "$base" "$path"
+    echo "$path"
+  else
+    echo "$base"
+  fi
+}
+
 DESC="${1:?usage: video.sh <descriptor.json>}"
 
 if ! command -v mpv >/dev/null 2>&1; then
@@ -231,7 +244,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-INPUT_CONF="$(mktemp "${TMPDIR:-/tmp}/launcher-input.XXXXXX.conf")"
+INPUT_CONF="$(launcher_mktemp .conf)"
 printf '%s\n' 'ESC quit' >"$INPUT_CONF"
 ARGS+=(--input-conf="$INPUT_CONF")
 

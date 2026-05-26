@@ -26,6 +26,25 @@ func TestMenuSourcesEqual(t *testing.T) {
 	}
 }
 
+func TestMenuNavigatorReset(t *testing.T) {
+	t.Parallel()
+	nav := newMenuNavigator(menuConfig{Title: "root"}, "a.json")
+	nav.Push(menuConfig{Title: "sub"}, "b.json")
+	nav.Reset(menuConfig{Title: "new"}, "https://example.com/menu.json")
+	if len(nav.entries) != 1 {
+		t.Fatalf("stack len = %d, want 1", len(nav.entries))
+	}
+	if nav.CurrentSource() != "https://example.com/menu.json" {
+		t.Fatalf("source = %q", nav.CurrentSource())
+	}
+	if nav.Current().Title != "new" {
+		t.Fatalf("title = %q", nav.Current().Title)
+	}
+	if nav.CanBack() {
+		t.Fatal("expected no back after reset")
+	}
+}
+
 func TestOpenNavigationTruncatesToEarlierHistory(t *testing.T) {
 	t.Parallel()
 	root := menuConfig{Title: "root"}

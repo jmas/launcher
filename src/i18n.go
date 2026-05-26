@@ -43,12 +43,24 @@ type uiStrings struct {
 	RemoteWebPlayHeading       string `json:"remote_web_play_heading"`
 	RemoteWebPlayHint          string `json:"remote_web_play_hint"`
 	RemoteWebURLLabel          string `json:"remote_web_url_label"`
+	RemoteWebMenuHeading       string `json:"remote_web_menu_heading"`
+	RemoteWebMenuHint          string `json:"remote_web_menu_hint"`
+	RemoteWebMenuBack          string `json:"remote_web_menu_back"`
+	RemoteWebMenuBusy          string `json:"remote_web_menu_busy"`
+	RemoteWebMenuLoading       string `json:"remote_web_menu_loading"`
+	RemoteWebOpenMenuHeading   string `json:"remote_web_open_menu_heading"`
+	RemoteWebOpenMenuHint      string `json:"remote_web_open_menu_hint"`
+	RemoteWebOpenMenuLabel     string `json:"remote_web_open_menu_label"`
+	RemoteWebPlaybackHeading   string `json:"remote_web_playback_heading"`
+	RemoteWebPlaybackHint      string `json:"remote_web_playback_hint"`
+	RemoteWebPlaybackClose     string `json:"remote_web_playback_close"`
 	RemoteWebLegendSummary     string `json:"remote_web_legend_summary"`
 	RemoteWebLegendLoading     string `json:"remote_web_legend_loading"`
 	RemoteWebLegendCountFmt    string `json:"remote_web_legend_count_fmt"`
 	RemoteWebLegendFailed      string `json:"remote_web_legend_failed"`
 	RemoteWebStatusSending     string `json:"remote_web_status_sending"`
 	RemoteWebStatusQueued      string `json:"remote_web_status_queued"`
+	RemoteWebStatusStopping    string `json:"remote_web_status_stopping"`
 	RemoteWebStatusError       string `json:"remote_web_status_error"`
 	RemoteWebPinHint           string `json:"remote_web_pin_hint"`
 	RemoteWebPinSubmit         string `json:"remote_web_pin_submit"`
@@ -235,12 +247,24 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		RemoteWebPlayHeading:       pickString(over.RemoteWebPlayHeading, base.RemoteWebPlayHeading),
 		RemoteWebPlayHint:          pickString(over.RemoteWebPlayHint, base.RemoteWebPlayHint),
 		RemoteWebURLLabel:          pickString(over.RemoteWebURLLabel, base.RemoteWebURLLabel),
+		RemoteWebMenuHeading:       pickString(over.RemoteWebMenuHeading, base.RemoteWebMenuHeading),
+		RemoteWebMenuHint:          pickString(over.RemoteWebMenuHint, base.RemoteWebMenuHint),
+		RemoteWebMenuBack:          pickString(over.RemoteWebMenuBack, base.RemoteWebMenuBack),
+		RemoteWebMenuBusy:          pickString(over.RemoteWebMenuBusy, base.RemoteWebMenuBusy),
+		RemoteWebMenuLoading:       pickString(over.RemoteWebMenuLoading, base.RemoteWebMenuLoading),
+		RemoteWebOpenMenuHeading:   pickString(over.RemoteWebOpenMenuHeading, base.RemoteWebOpenMenuHeading),
+		RemoteWebOpenMenuHint:      pickString(over.RemoteWebOpenMenuHint, base.RemoteWebOpenMenuHint),
+		RemoteWebOpenMenuLabel:     pickString(over.RemoteWebOpenMenuLabel, base.RemoteWebOpenMenuLabel),
+		RemoteWebPlaybackHeading:   pickString(over.RemoteWebPlaybackHeading, base.RemoteWebPlaybackHeading),
+		RemoteWebPlaybackHint:      pickString(over.RemoteWebPlaybackHint, base.RemoteWebPlaybackHint),
+		RemoteWebPlaybackClose:     pickString(over.RemoteWebPlaybackClose, base.RemoteWebPlaybackClose),
 		RemoteWebLegendSummary:     pickString(over.RemoteWebLegendSummary, base.RemoteWebLegendSummary),
 		RemoteWebLegendLoading:     pickString(over.RemoteWebLegendLoading, base.RemoteWebLegendLoading),
 		RemoteWebLegendCountFmt:    pickString(over.RemoteWebLegendCountFmt, base.RemoteWebLegendCountFmt),
 		RemoteWebLegendFailed:      pickString(over.RemoteWebLegendFailed, base.RemoteWebLegendFailed),
 		RemoteWebStatusSending:     pickString(over.RemoteWebStatusSending, base.RemoteWebStatusSending),
 		RemoteWebStatusQueued:      pickString(over.RemoteWebStatusQueued, base.RemoteWebStatusQueued),
+		RemoteWebStatusStopping:    pickString(over.RemoteWebStatusStopping, base.RemoteWebStatusStopping),
 		RemoteWebStatusError:       pickString(over.RemoteWebStatusError, base.RemoteWebStatusError),
 		RemoteWebPinHint:           pickString(over.RemoteWebPinHint, base.RemoteWebPinHint),
 		RemoteWebPinSubmit:         pickString(over.RemoteWebPinSubmit, base.RemoteWebPinSubmit),

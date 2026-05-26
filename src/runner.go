@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -16,6 +17,9 @@ import (
 )
 
 const runnerStderrCap = 16384
+
+// errRunnerStopped — runner killed via remote Close or equivalent (not a failure).
+var errRunnerStopped = errors.New("runner stopped")
 
 // tailBuffer keeps the last cap bytes of runner stderr.
 type tailBuffer struct {
@@ -90,6 +94,7 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 	}
 
 	cmd := exec.Command("/bin/bash", script, localDescriptorPath)
+	configureRunnerCommand(cmd)
 	cmd.Env = os.Environ()
 	cmd.Stdin = nil
 	cmd.Stdout = nil
@@ -149,14 +154,30 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 
+	var stoppedByUser atomic.Bool
+	if hooks.stopCh != nil {
+		go func() {
+			<-hooks.stopCh
+			stoppedByUser.Store(true)
+			killRunnerCommand(cmd)
+		}()
+	}
+
 	poll := time.NewTicker(time.Second / time.Duration(menuTargetFPS()))
 	defer poll.Stop()
+
+	runnerDoneErr := func(err error) error {
+		if stoppedByUser.Load() {
+			return errRunnerStopped
+		}
+		return err
+	}
 
 	wait := func(timer <-chan time.Time) (string, error) {
 		for {
 			select {
 			case err := <-done:
-				return tail.String(), err
+				return tail.String(), runnerDoneErr(err)
 			case line, ok := <-lineCh:
 				if ok && parseLauncherStatusLine(line, &status, hideOnce) {
 					usesStatusProtocol.Store(true)
@@ -168,7 +189,7 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 					hooks.statusUI.draw(status)
 				}
 			case <-timer:
-				_ = cmd.Process.Kill()
+				killRunnerCommand(cmd)
 				_ = <-done
 				return tail.String(), fmt.Errorf("runner timeout after %s", runnerTimeoutSec())
 			}

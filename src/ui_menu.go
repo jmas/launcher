@@ -25,6 +25,12 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 	items := menu.Items
 	n := len(items)
 	if n == 0 {
+		if quitAllowedFromEnv() {
+			return menuActionQuit, ""
+		}
+		for !rl.WindowShouldClose() || !quitAllowedFromEnv() {
+			rl.PollInputEvents()
+		}
 		return menuActionQuit, ""
 	}
 	if st.Sel >= n {
@@ -37,11 +43,22 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		st.ListScroll = 0
 	}
 
-	for !rl.WindowShouldClose() {
+	if remote != nil {
+		remote.SetMenuAvailable(true)
+		defer remote.SetMenuAvailable(false)
+	}
+
+	for !rl.WindowShouldClose() || !quitAllowedFromEnv() {
 		if remote != nil {
+			remote.PublishMenu(menuViewForRemote(menu, menuSource, st, canNavBack))
 			select {
 			case playURL := <-remote.PlayRequests():
 				return menuActionPlayURL, playURL
+			case navReq := <-remote.NavRequests():
+				if act, target, handled := dispatchRemoteNav(navReq, st, items, n, canNavBack, ui); handled {
+					remote.PublishMenu(menuViewForRemote(menu, menuSource, st, canNavBack))
+					return act, target
+				}
 			default:
 			}
 		}

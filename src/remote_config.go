@@ -51,6 +51,19 @@ func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
 		PlayHint:    ui.RemoteWebPlayHint,
 		URLLabel:    ui.RemoteWebURLLabel,
 
+		MenuHeading:     ui.RemoteWebMenuHeading,
+		MenuHint:        ui.RemoteWebMenuHint,
+		MenuBack:        ui.RemoteWebMenuBack,
+		MenuBusy:        ui.RemoteWebMenuBusy,
+		MenuLoading:     ui.RemoteWebMenuLoading,
+		OpenMenuHeading: ui.RemoteWebOpenMenuHeading,
+		OpenMenuHint:    ui.RemoteWebOpenMenuHint,
+		OpenMenuLabel:   ui.RemoteWebOpenMenuLabel,
+
+		PlaybackHeading: ui.RemoteWebPlaybackHeading,
+		PlaybackHint:    ui.RemoteWebPlaybackHint,
+		PlaybackClose:   ui.RemoteWebPlaybackClose,
+
 		LegendSummary: ui.RemoteWebLegendSummary,
 		LegendLoading: ui.RemoteWebLegendLoading,
 
@@ -64,6 +77,7 @@ func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
 		LegendFailed:   ui.RemoteWebLegendFailed,
 		StatusSending:  ui.RemoteWebStatusSending,
 		StatusQueued:   ui.RemoteWebStatusQueued,
+		StatusStopping: ui.RemoteWebStatusStopping,
 		StatusError:    ui.RemoteWebStatusError,
 		PinEmpty:       ui.RemoteWebPinEmpty,
 		PinChecking:    ui.RemoteWebPinChecking,

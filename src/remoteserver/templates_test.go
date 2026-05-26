@@ -10,9 +10,13 @@ func TestPageTemplatesExecute(t *testing.T) {
 	ui := WebUI{
 		Lang: "en", TitlePlay: "Play", TitlePIN: "Code",
 		PlayHeading: "H", PlayHint: "hint", URLLabel: "Link",
+		MenuHeading: "Menu", MenuHint: "mh", MenuBack: "Back",
+		MenuBusy: "busy", MenuLoading: "load",
+		OpenMenuHeading: "Open", OpenMenuHint: "oh", OpenMenuLabel: "Menu URL",
+		PlaybackHeading: "Now", PlaybackHint: "ph", PlaybackClose: "Stop",
 		LegendSummary: "S", LegendLoading: "L",
 		LegendCountFmt: "%d", LegendFailed: "f",
-		StatusSending: "s", StatusQueued: "q", StatusError: "e",
+		StatusSending: "s", StatusQueued: "q", StatusStopping: "x", StatusError: "e",
 		PinEmpty: "p", PinChecking: "c", PinWrong: "w", PinOk: "o",
 		PinOfflineFmt: "%s", PinHint: "h", PinSubmit: "Go",
 	}

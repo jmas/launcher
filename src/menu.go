@@ -269,6 +269,7 @@ const (
 	menuActionBack
 	menuActionRefresh
 	menuActionPlayURL
+	menuActionOpenMenu
 )
 
 // menuNavEntry — один рівень стеку навігації (меню + стан UI + джерело JSON).
@@ -360,6 +361,11 @@ func (n *menuNavigator) Pop() bool {
 	}
 	n.entries = n.entries[:len(n.entries)-1]
 	return true
+}
+
+// Reset replaces the navigation stack with a single menu level.
+func (n *menuNavigator) Reset(cfg menuConfig, source string) {
+	n.entries = []menuNavEntry{{cfg: cfg, source: strings.TrimSpace(source)}}
 }
 
 // ReloadCurrent re-reads the JSON for the current menu level (local path or remote URL).

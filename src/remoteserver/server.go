@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,6 +35,10 @@ var pageTemplates = template.Must(
 type Server struct {
 	webUI      WebUI
 	playCh     chan string
+	navCh      chan NavRequest
+	stopMu     sync.Mutex
+	stopCancel context.CancelFunc
+	menu       menuState
 	baseURL    string
 	pin        string
 	sessions   *sessionStore
@@ -62,6 +67,7 @@ func Start(cfg Config) (*Server, error) {
 	s := &Server{
 		webUI:      webUI,
 		playCh:     make(chan string, 8),
+		navCh:      make(chan NavRequest, 8),
 		baseURL:    baseURL,
 		pin:        pin,
 		sessions:   newSessionStore(),
@@ -70,6 +76,9 @@ func Start(cfg Config) (*Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/play", s.handlePlay)
+	mux.HandleFunc("/api/menu", s.handleMenuGet)
+	mux.HandleFunc("/api/menu/nav", s.handleMenuNav)
+	mux.HandleFunc("/api/stop", s.handleStop)
 	mux.HandleFunc("/api/extractors", s.handleExtractors)
 	mux.HandleFunc("/api/unlock", s.handleUnlock)
 
@@ -205,7 +214,7 @@ func (s *Server) handlePlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	url := strings.TrimSpace(req.URL)
-	if !isAllowedPlayURL(url) {
+	if !isAllowedHTTPURL(url) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported url"})
 		return
 	}
@@ -221,11 +230,6 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
-}
-
-func isAllowedPlayURL(u string) bool {
-	low := strings.ToLower(strings.TrimSpace(u))
-	return strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://")
 }
 
 func listen(port int, iface string) (net.Listener, int, error) {

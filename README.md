@@ -58,6 +58,7 @@ content/menu.json              → головний екран (3 розділи
 | `LAUNCHER_LANG` | `uk` / `en` |
 | `LAUNCHER_UI_SCALE` | масштаб UI (TV) |
 | `LAUNCHER_BG_OPACITY` | непрозорість фону меню, 0…1 (перекриває `backgroundOpacity` у JSON) |
+| `LAUNCHER_ALLOW_QUIT` | `1` (за замовч.) — вихід з launcher (Esc на корені, закриття вікна); `0` / `false` — вимкнути |
 | `LAUNCHER_CLOSE_BEFORE_RUNNER` | `1` — закрити вікно перед mpv |
 | `LAUNCHER_WINDOWED` | `1` / `true` — вікно замість fullscreen (за замовч. 1280×720; `LAUNCHER_WINDOW_W` / `LAUNCHER_WINDOW_H`) |
 | `LAUNCHER_LOG_LEVEL` | `none` / `error` / `warn` / `info` (за замовч.) / `debug` / `trace` / `all` — Raylib TraceLog і майбутні `launcher:*` повідомлення; `LAUNCHER_DEBUG=1` ≈ `debug` |

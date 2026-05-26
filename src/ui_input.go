@@ -234,7 +234,9 @@ func dispatchMenuInput(
 			if canNavBack {
 				return menuActionBack, "", true
 			}
-			st.openQuitConfirm()
+			if quitAllowedFromEnv() {
+				st.openQuitConfirm()
+			}
 			return 0, "", false
 		}
 	case menuInputConfirm:
@@ -243,7 +245,11 @@ func dispatchMenuInput(
 			st.closeErrorAlert()
 			return 0, "", false
 		case menuUIModeQuitConfirm:
-			return menuActionQuit, "", true
+			if quitAllowedFromEnv() {
+				return menuActionQuit, "", true
+			}
+			st.closeQuitConfirm()
+			return 0, "", false
 		case menuUIModeBrowse:
 			if num, ok := st.digitPick.flush(); ok {
 				applyDigitPick(st, n, num, ui)

@@ -17,6 +17,19 @@ type WebUI struct {
 	PlayHint    string
 	URLLabel    string
 
+	MenuHeading   string
+	MenuHint      string
+	MenuBack      string
+	MenuBusy      string
+	MenuLoading   string
+	OpenMenuHeading string
+	OpenMenuHint    string
+	OpenMenuLabel   string
+
+	PlaybackHeading string
+	PlaybackHint    string
+	PlaybackClose   string
+
 	LegendSummary string
 	LegendLoading string
 
@@ -30,6 +43,7 @@ type WebUI struct {
 	LegendFailed    string
 	StatusSending   string
 	StatusQueued    string
+	StatusStopping  string
 	StatusError     string
 	PinEmpty        string
 	PinChecking     string
@@ -53,6 +67,11 @@ func (w WebUI) ScriptI18n() template.JS {
 		"statusSending":  w.StatusSending,
 		"statusQueued":   w.StatusQueued,
 		"statusError":    w.StatusError,
+		"menuHint":       w.MenuHint,
+		"menuBusy":       w.MenuBusy,
+		"menuLoading":    w.MenuLoading,
+		"playbackClose":  w.PlaybackClose,
+		"statusStopping": w.StatusStopping,
 		"pinEmpty":       w.PinEmpty,
 		"pinChecking":    w.PinChecking,
 		"pinWrong":       w.PinWrong,

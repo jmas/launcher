@@ -101,6 +101,16 @@ func closeBeforeRunnerFromEnv() bool {
 		os.Getenv("LAUNCHER_CLOSE_BEFORE_MPV") == "1"
 }
 
+// quitAllowedFromEnv — LAUNCHER_ALLOW_QUIT (1/true/yes/on за замовч.): вихід з launcher (Esc на корені, закриття вікна).
+func quitAllowedFromEnv() bool {
+	switch envTruthy("LAUNCHER_ALLOW_QUIT") {
+	case envFalse:
+		return false
+	default:
+		return true
+	}
+}
+
 // launcherWindowedFromEnv — LAUNCHER_WINDOWED (1/true/yes/on): windowed instead of fullscreen.
 func launcherWindowedFromEnv() bool {
 	return envBoolTruthy("LAUNCHER_WINDOWED")
