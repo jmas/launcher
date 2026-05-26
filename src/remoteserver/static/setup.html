@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="{{.HTMLLang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.TitleSetup}}</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0c;
+      --panel: rgba(232, 232, 236, 0.12);
+      --panel-border: rgba(232, 232, 236, 0.12);
+      --text: #e8e8ec;
+      --muted: rgba(232, 232, 236, 0.55);
+      --accent: #48c774;
+      --err: #ffa078;
+      --input-bg: rgba(0, 0, 0, 0.35);
+      --input-border: rgba(232, 232, 236, 0.2);
+      --radius: 1rem;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #ececf0;
+        --panel: #ffffff;
+        --panel-border: rgba(0, 0, 0, 0.08);
+        --text: #1a1a1e;
+        --muted: rgba(26, 26, 30, 0.58);
+        --accent: #2a9d55;
+        --err: #c24e1a;
+        --input-bg: #f6f6f8;
+        --input-border: rgba(0, 0, 0, 0.14);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    main {
+      width: 100%;
+      max-width: 22rem;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    h1 { font-size: 1.125rem; margin: 0 0 0.35rem; }
+    p.hint { margin: 0 0 1rem; font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
+    ol.steps {
+      margin: 0 0 1.25rem;
+      padding: 0;
+      list-style: none;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    ol.steps li { margin-bottom: 0.5rem; }
+    ol.steps strong { color: var(--accent); font-weight: 700; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; }
+    input {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border: 1px solid var(--input-border);
+      border-radius: 0.5rem;
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 0.85rem;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 0.5rem;
+      background: var(--accent);
+      color: #0c0c0c;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #status { margin-top: 0.75rem; font-size: 0.8125rem; min-height: 1.2rem; color: var(--muted); }
+    #status.err { color: var(--err); }
+    #status.ok { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{.SetupHeading}}</h1>
+    <ol class="steps">
+      {{if .SetupStep1}}
+      <li>{{.SetupStep1}}</li>
+      {{end}}
+      <li>{{.SetupStep2}}</li>
+      <li>{{.SetupStep3}}</li>
+    </ol>
+    <form id="f">
+      <label for="ssid">{{.WifiSSIDLabel}}</label>
+      <input id="ssid" type="text" name="ssid" autocomplete="username" required autofocus>
+      <label for="pass">{{.WifiPasswordLabel}}</label>
+      <input id="pass" type="password" name="password" autocomplete="current-password">
+      <button type="submit" id="btn">{{.WifiSubmit}}</button>
+    </form>
+    <div id="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const I18N = {{scriptI18n .}};
+    const ssidEl = document.getElementById('ssid');
+    const passEl = document.getElementById('pass');
+    const btn = document.getElementById('btn');
+    const status = document.getElementById('status');
+
+    function setStatus(msg, kind) {
+      status.textContent = msg;
+      status.className = kind || '';
+    }
+
+    document.getElementById('f').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ssid = ssidEl.value.trim();
+      if (!ssid) {
+        setStatus(I18N.wifiEmptySSID || 'Enter network name', 'err');
+        return;
+      }
+      btn.disabled = true;
+      setStatus(I18N.wifiSaving || 'Saving…');
+      try {
+        const r = await fetch('/api/wifi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssid, password: passEl.value }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setStatus(data.error || I18N.wifiError || 'Error', 'err');
+          btn.disabled = false;
+          return;
+        }
+        setStatus(I18N.wifiSaved || 'Saved — rebooting…', 'ok');
+      } catch (err) {
+        setStatus(I18N.wifiError || String(err), 'err');
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

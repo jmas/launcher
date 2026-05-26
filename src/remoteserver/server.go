@@ -24,11 +24,32 @@ type Config struct {
 	Iface string // optional bind IP
 	PIN   string // empty = open access
 	WebUI WebUI  // localized page copy (launcher langs)
+
+	// SetupMode — provisioning UI; SaveWifi / SaveLang write shell config for OS.
+	SetupMode   bool
+	SetupPhase  SetupPhase
+	SetupAPSSID string
+	LangReady   func() bool
+	SaveWifi    func(ssid, password string) error
+	SaveLang     func(lang string) error
+	ValidateLang func(code string) bool
+	OnLangSaved  func(lang string)
 }
 
+// SetupPhase — language pick before WiFi form in setup mode.
+type SetupPhase int
+
+const (
+	SetupPhaseLang SetupPhase = iota
+	SetupPhaseWifi
+)
+
 var pageTemplates = template.Must(
-	template.New("").Funcs(template.FuncMap{"scriptI18n": func(w WebUI) template.JS { return w.ScriptI18n() }}).
-		ParseFS(staticFS, "static/index.html", "static/pin.html"),
+	template.New("").Funcs(template.FuncMap{
+		"scriptI18n": func(w WebUI) template.JS { return w.ScriptI18n() },
+		"add":        func(a, b int) int { return a + b },
+	}).
+		ParseFS(staticFS, "static/index.html", "static/pin.html", "static/setup.html", "static/setup-lang.html"),
 )
 
 // Server serves HTTP on the LAN and queues play URLs for the launcher.
@@ -44,6 +65,18 @@ type Server struct {
 	sessions   *sessionStore
 	httpSrv    *http.Server
 	extractors ExtractorInfo
+
+	setupMode     bool
+	setupPhase    SetupPhase
+	setupAPSSID   string
+	langReady     func() bool
+	saveWifi      func(ssid, password string) error
+	saveLang      func(lang string) error
+	validateLang  func(code string) bool
+	onLangSaved   func(lang string)
+	setupDone     chan struct{}
+	setupDoneOnce sync.Once
+	webUIMu       sync.RWMutex
 }
 
 // Start binds HTTP and returns the server and a channel of play URLs.
@@ -72,15 +105,29 @@ func Start(cfg Config) (*Server, error) {
 		pin:        pin,
 		sessions:   newSessionStore(),
 		extractors: loadExtractorInfo(webUI),
+		setupMode:   cfg.SetupMode,
+		setupPhase:  cfg.SetupPhase,
+		setupAPSSID: strings.TrimSpace(cfg.SetupAPSSID),
+		langReady:   cfg.LangReady,
+		saveWifi:    cfg.SaveWifi,
+		saveLang:     cfg.SaveLang,
+		validateLang: cfg.ValidateLang,
+		onLangSaved:  cfg.OnLangSaved,
+		setupDone:   make(chan struct{}),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
-	mux.HandleFunc("/api/play", s.handlePlay)
-	mux.HandleFunc("/api/menu", s.handleMenuGet)
-	mux.HandleFunc("/api/menu/nav", s.handleMenuNav)
-	mux.HandleFunc("/api/stop", s.handleStop)
-	mux.HandleFunc("/api/extractors", s.handleExtractors)
 	mux.HandleFunc("/api/unlock", s.handleUnlock)
+	if cfg.SetupMode {
+		mux.HandleFunc("/api/wifi", s.handleWifi)
+		mux.HandleFunc("/api/lang", s.handleLang)
+	} else {
+		mux.HandleFunc("/api/play", s.handlePlay)
+		mux.HandleFunc("/api/menu", s.handleMenuGet)
+		mux.HandleFunc("/api/menu/nav", s.handleMenuNav)
+		mux.HandleFunc("/api/stop", s.handleStop)
+		mux.HandleFunc("/api/extractors", s.handleExtractors)
+	}
 
 	s.httpSrv = &http.Server{
 		Handler:           mux,
@@ -92,7 +139,9 @@ func Start(cfg Config) (*Server, error) {
 		}
 	}()
 
-	if pin != "" {
+	if cfg.SetupMode {
+		log.Printf("launcher:remote: setup %s", s.baseURL)
+	} else if pin != "" {
 		log.Printf("launcher:remote: %s (PIN required)", s.baseURL)
 	} else {
 		log.Printf("launcher:remote: %s", s.baseURL)
@@ -103,6 +152,34 @@ func Start(cfg Config) (*Server, error) {
 func (s *Server) BaseURL() string { return s.baseURL }
 
 func (s *Server) PlayRequests() <-chan string { return s.playCh }
+
+// SetupDone is closed after WiFi credentials are saved in setup mode.
+func (s *Server) SetupDone() <-chan struct{} { return s.setupDone }
+
+func (s *Server) webUISnapshot() WebUI {
+	s.webUIMu.RLock()
+	defer s.webUIMu.RUnlock()
+	return s.webUI
+}
+
+// SetWebUI updates localized copy (e.g. after language is chosen).
+func (s *Server) SetWebUI(w WebUI) {
+	s.webUIMu.Lock()
+	s.webUI = w
+	s.webUIMu.Unlock()
+}
+
+// SetSetupPhase switches remote pages from language pick to WiFi form.
+func (s *Server) SetSetupPhase(p SetupPhase) {
+	s.setupPhase = p
+}
+
+func (s *Server) setupLangReady() bool {
+	if s.langReady != nil {
+		return s.langReady()
+	}
+	return s.setupPhase == SetupPhaseWifi
+}
 
 func (s *Server) Stop() error {
 	if s.httpSrv != nil {
@@ -132,11 +209,18 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	tplName := "index.html"
+	if s.setupMode {
+		if s.setupLangReady() {
+			tplName = "setup.html"
+		} else {
+			tplName = "setup-lang.html"
+		}
+	}
 	if s.pinRequired() && !s.authenticated(r) {
 		tplName = "pin.html"
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := pageTemplates.ExecuteTemplate(w, tplName, s.webUI); err != nil {
+	if err := pageTemplates.ExecuteTemplate(w, tplName, s.webUISnapshot()); err != nil {
 		log.Printf("launcher:remote: template %s: %v", tplName, err)
 		http.Error(w, "page error", http.StatusInternalServerError)
 	}

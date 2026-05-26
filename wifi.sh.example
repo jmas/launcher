@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+## WiFi credentials for OS init scripts.
+## Copy is NOT needed — launcher setup mode writes wifi.sh automatically.
+## Example after provisioning:
+##
+##   export WIFI_SSID='MyHomeNetwork'
+##   export WIFI_PASSWORD='your-secret'
+
+export WIFI_SSID='MyHomeNetwork'
+export WIFI_PASSWORD='your-secret'

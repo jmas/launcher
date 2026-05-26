@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"strconv"
@@ -40,12 +41,13 @@ func remotePINFromEnv() string {
 	return strings.TrimSpace(os.Getenv("LAUNCHER_REMOTE_PIN"))
 }
 
-func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
-	return remoteserver.WebUI{
+func remoteWebUI(ui uiStrings, lang, apSSID string) remoteserver.WebUI {
+	w := remoteserver.WebUI{
 		Lang: lang,
 
-		TitlePlay: ui.RemoteWebTitlePlay,
-		TitlePIN:  ui.RemoteWebTitlePIN,
+		TitlePlay:  ui.RemoteWebTitlePlay,
+		TitlePIN:   ui.RemoteWebTitlePIN,
+		TitleSetup: ui.RemoteWebTitleSetup,
 
 		PlayHeading: ui.RemoteWebPlayHeading,
 		PlayHint:    ui.RemoteWebPlayHint,
@@ -71,6 +73,23 @@ func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
 		PinHint:   ui.RemoteWebPinHint,
 		PinSubmit: ui.RemoteWebPinSubmit,
 
+		SetupAPSSID: apSSID,
+		LangPickTitle: ui.RemoteWebLangPickTitle,
+		LangPickHint:  ui.RemoteWebLangPickHint,
+		LangChoices:   remoteLangChoices(),
+
+		SetupHeading:  ui.RemoteWebSetupHeading,
+		SetupHint:     ui.RemoteWebSetupHint,
+		SetupStep2:    ui.SetupStep2,
+		SetupStep3:    ui.SetupStep3,
+		WifiSSIDLabel: ui.RemoteWebWifiSSIDLabel,
+		WifiPasswordLabel: ui.RemoteWebWifiPasswordLabel,
+		WifiSubmit:        ui.RemoteWebWifiSubmit,
+		WifiEmptySSID:     ui.RemoteWebWifiEmptySSID,
+		WifiSaving:        ui.RemoteWebWifiSaving,
+		WifiSaved:         ui.RemoteWebWifiSaved,
+		WifiError:         ui.RemoteWebWifiError,
+
 		ExtractorNoYtdlp:    ui.RemoteWebExtractorNoYtdlp,
 		ExtractorListFailed: ui.RemoteWebExtractorListFail,
 
@@ -86,6 +105,22 @@ func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
 		PinOk:          ui.RemoteWebPinOk,
 		PinOfflineFmt:  ui.RemoteWebPinOfflineFmt,
 	}
+	if apSSID != "" {
+		w.SetupStep1 = fmt.Sprintf(ui.SetupStep1Fmt, apSSID)
+	}
+	return w
+}
+
+func remoteLangChoices() []remoteserver.LangChoice {
+	langs, err := listAvailableLangs()
+	if err != nil {
+		return nil
+	}
+	out := make([]remoteserver.LangChoice, len(langs))
+	for i, c := range langs {
+		out[i] = remoteserver.LangChoice{Code: c.Code, Label: c.Label}
+	}
+	return out
 }
 
 func startRemoteServerIfEnabled(ui uiStrings, lang string) *remoteserver.Server {
@@ -96,7 +131,7 @@ func startRemoteServerIfEnabled(ui uiStrings, lang string) *remoteserver.Server 
 		Port:  remotePortFromEnv(),
 		Iface: remoteIfaceFromEnv(),
 		PIN:   remotePINFromEnv(),
-		WebUI: remoteWebUI(ui, lang),
+		WebUI: remoteWebUI(ui, lang, ""),
 	})
 	if err != nil {
 		log.Printf("launcher:remote: disabled: %v", err)

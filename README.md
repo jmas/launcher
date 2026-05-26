@@ -75,6 +75,7 @@ content/menu.json              → головний екран (3 розділи
 
 - **[JSON-контент](docs/content.md)** — меню, дескриптори, поля, відносні шляхи, каталог `content/`
 - **[Runner-и](docs/runners.md)** — скрипти `runners/`, mpv і NES, коди виходу, `LAUNCHER_STATUS`
+- **[WiFi setup](docs/wifi-setup.md)** — перше підключення до мережі через remote UI (образ для RPi / Buildroot)
 
 ## Що лежить у репозиторії
 

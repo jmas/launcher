@@ -28,7 +28,9 @@ func fontCodepoints() []rune {
 	addRange(32, 126)
 	addRange(0x00A0, 0x024F)
 	addRange(0x0400, 0x04FF)
-	addRange(0x2190, 0x21FF)
+	addRange(0x2000, 0x206F) // punctuation: · → ‑ (Wi‑Fi) …
+	addRange(0x2190, 0x21FF) // arrows: ↑ ↓ →
+	addRange(0x2460, 0x2473) // ① … ⑳ (setup steps)
 	for _, r := range []rune{'\u2013', '\u2014', '\u2026', '\u20AC'} {
 		seen[r] = struct{}{}
 	}

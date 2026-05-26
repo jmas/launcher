@@ -20,3 +20,9 @@ coverage.html
 
 # Local env config (loaded by run.sh)
 .env
+
+# WiFi credentials (written by setup mode; loaded by run.sh and OS init)
+wifi.sh
+
+# UI language from setup mode
+lang.sh

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+## UI language — written by launcher setup mode.
+export LAUNCHER_LANG='en'

@@ -10,6 +10,7 @@ import (
 
 // uiStrings — UI copy from langs/*.json (flat JSON for Crowdin, Lokalise, etc.).
 type uiStrings struct {
+	LocaleLabel            string `json:"locale_label"`
 	WindowTitle            string `json:"window_title"`
 	MenuHelpline           string `json:"menu_helpline"`
 	MenuRefreshFailedFmt   string `json:"menu_refresh_failed_fmt"`
@@ -40,8 +41,16 @@ type uiStrings struct {
 	QuitConfirmHint        string `json:"quit_confirm_hint"`
 	RemotePlayTitle        string `json:"remote_play_title"`
 
+	SetupWindowTitle string `json:"setup_window_title"`
+	SetupLangTitle string `json:"setup_lang_title"`
+	SetupLangKeys  string `json:"setup_lang_keys"`
+	SetupStep1Fmt    string `json:"setup_step1_fmt"`
+	SetupStep2       string `json:"setup_step2"`
+	SetupStep3       string `json:"setup_step3"`
+
 	RemoteWebTitlePlay         string `json:"remote_web_title_play"`
 	RemoteWebTitlePIN          string `json:"remote_web_title_pin"`
+	RemoteWebTitleSetup        string `json:"remote_web_title_setup"`
 	RemoteWebPlayHeading       string `json:"remote_web_play_heading"`
 	RemoteWebPlayHint          string `json:"remote_web_play_hint"`
 	RemoteWebURLLabel          string `json:"remote_web_url_label"`
@@ -67,6 +76,17 @@ type uiStrings struct {
 	RemoteWebStatusError       string `json:"remote_web_status_error"`
 	RemoteWebPinHint           string `json:"remote_web_pin_hint"`
 	RemoteWebPinSubmit         string `json:"remote_web_pin_submit"`
+	RemoteWebLangPickTitle     string `json:"remote_web_lang_pick_title"`
+	RemoteWebLangPickHint      string `json:"remote_web_lang_pick_hint"`
+	RemoteWebSetupHeading      string `json:"remote_web_setup_heading"`
+	RemoteWebSetupHint         string `json:"remote_web_setup_hint"`
+	RemoteWebWifiSSIDLabel     string `json:"remote_web_wifi_ssid_label"`
+	RemoteWebWifiPasswordLabel string `json:"remote_web_wifi_password_label"`
+	RemoteWebWifiSubmit        string `json:"remote_web_wifi_submit"`
+	RemoteWebWifiEmptySSID     string `json:"remote_web_wifi_empty_ssid"`
+	RemoteWebWifiSaving        string `json:"remote_web_wifi_saving"`
+	RemoteWebWifiSaved         string `json:"remote_web_wifi_saved"`
+	RemoteWebWifiError         string `json:"remote_web_wifi_error"`
 	RemoteWebPinEmpty          string `json:"remote_web_pin_empty"`
 	RemoteWebPinChecking       string `json:"remote_web_pin_checking"`
 	RemoteWebPinWrong          string `json:"remote_web_pin_wrong"`
@@ -253,8 +273,16 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		QuitConfirmHint:        pickString(over.QuitConfirmHint, base.QuitConfirmHint),
 		RemotePlayTitle:        pickString(over.RemotePlayTitle, base.RemotePlayTitle),
 
+		SetupWindowTitle: pickString(over.SetupWindowTitle, base.SetupWindowTitle),
+		SetupLangTitle: pickString(over.SetupLangTitle, base.SetupLangTitle),
+		SetupLangKeys:  pickString(over.SetupLangKeys, base.SetupLangKeys),
+		SetupStep1Fmt:    pickString(over.SetupStep1Fmt, base.SetupStep1Fmt),
+		SetupStep2:       pickString(over.SetupStep2, base.SetupStep2),
+		SetupStep3:       pickString(over.SetupStep3, base.SetupStep3),
+
 		RemoteWebTitlePlay:         pickString(over.RemoteWebTitlePlay, base.RemoteWebTitlePlay),
 		RemoteWebTitlePIN:          pickString(over.RemoteWebTitlePIN, base.RemoteWebTitlePIN),
+		RemoteWebTitleSetup:        pickString(over.RemoteWebTitleSetup, base.RemoteWebTitleSetup),
 		RemoteWebPlayHeading:       pickString(over.RemoteWebPlayHeading, base.RemoteWebPlayHeading),
 		RemoteWebPlayHint:          pickString(over.RemoteWebPlayHint, base.RemoteWebPlayHint),
 		RemoteWebURLLabel:          pickString(over.RemoteWebURLLabel, base.RemoteWebURLLabel),
@@ -280,6 +308,17 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		RemoteWebStatusError:       pickString(over.RemoteWebStatusError, base.RemoteWebStatusError),
 		RemoteWebPinHint:           pickString(over.RemoteWebPinHint, base.RemoteWebPinHint),
 		RemoteWebPinSubmit:         pickString(over.RemoteWebPinSubmit, base.RemoteWebPinSubmit),
+		RemoteWebLangPickTitle:     pickString(over.RemoteWebLangPickTitle, base.RemoteWebLangPickTitle),
+		RemoteWebLangPickHint:      pickString(over.RemoteWebLangPickHint, base.RemoteWebLangPickHint),
+		RemoteWebSetupHeading:      pickString(over.RemoteWebSetupHeading, base.RemoteWebSetupHeading),
+		RemoteWebSetupHint:         pickString(over.RemoteWebSetupHint, base.RemoteWebSetupHint),
+		RemoteWebWifiSSIDLabel:     pickString(over.RemoteWebWifiSSIDLabel, base.RemoteWebWifiSSIDLabel),
+		RemoteWebWifiPasswordLabel: pickString(over.RemoteWebWifiPasswordLabel, base.RemoteWebWifiPasswordLabel),
+		RemoteWebWifiSubmit:        pickString(over.RemoteWebWifiSubmit, base.RemoteWebWifiSubmit),
+		RemoteWebWifiEmptySSID:     pickString(over.RemoteWebWifiEmptySSID, base.RemoteWebWifiEmptySSID),
+		RemoteWebWifiSaving:        pickString(over.RemoteWebWifiSaving, base.RemoteWebWifiSaving),
+		RemoteWebWifiSaved:         pickString(over.RemoteWebWifiSaved, base.RemoteWebWifiSaved),
+		RemoteWebWifiError:         pickString(over.RemoteWebWifiError, base.RemoteWebWifiError),
 		RemoteWebPinEmpty:          pickString(over.RemoteWebPinEmpty, base.RemoteWebPinEmpty),
 		RemoteWebPinChecking:       pickString(over.RemoteWebPinChecking, base.RemoteWebPinChecking),
 		RemoteWebPinWrong:          pickString(over.RemoteWebPinWrong, base.RemoteWebPinWrong),
@@ -313,21 +352,16 @@ func primaryLangFromEnv() string {
 }
 
 func normalizeLang(v string) string {
-	switch {
-	case strings.HasPrefix(v, "uk"), v == "ua":
-		return "uk"
-	case strings.HasPrefix(v, "en"):
-		return "en"
-	default:
-		return "en"
+	if code, ok := canonicalLangCode(v); ok {
+		return code
 	}
+	return defaultLangCode()
 }
 
 func acceptLanguageHeader(lang string) string {
-	switch normalizeLang(lang) {
-	case "uk":
-		return "uk,en;q=0.9"
-	default:
+	lang = normalizeLang(lang)
+	if lang == "en" {
 		return "en"
 	}
+	return lang + ",en;q=0.9"
 }

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.LangPickTitle}}</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0c;
+      --panel: rgba(232, 232, 236, 0.12);
+      --panel-border: rgba(232, 232, 236, 0.12);
+      --text: #e8e8ec;
+      --muted: rgba(232, 232, 236, 0.55);
+      --accent: #48c774;
+      --err: #ffa078;
+      --radius: 1rem;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #ececf0;
+        --panel: #fff;
+        --panel-border: rgba(0,0,0,.08);
+        --text: #1a1a1e;
+        --muted: rgba(26,26,30,.58);
+        --accent: #2a9d55;
+        --err: #c24e1a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    main {
+      width: 100%;
+      max-width: 22rem;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .step-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 { font-size: 1.125rem; margin: 0 0 0.35rem; }
+    p.hint { margin: 0 0 1.25rem; font-size: 0.875rem; color: var(--muted); line-height: 1.4; }
+    .lang-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      max-height: 16rem;
+      overflow-y: auto;
+    }
+    .lang-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 1rem 1.1rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+      border: 1px solid var(--panel-border);
+      border-radius: 0.65rem;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .lang-btn .num {
+      flex-shrink: 0;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0c0c0c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+    }
+    .lang-btn:disabled { opacity: 0.55; cursor: wait; }
+    #status { margin-top: 0.85rem; font-size: 0.8125rem; min-height: 1.2rem; color: var(--muted); }
+    #status.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="step-badge">①</div>
+    <h1>{{.LangPickTitle}}</h1>
+    <p class="hint">{{.LangPickHint}}</p>
+    <div class="lang-grid">
+      {{range $i, $c := .LangChoices}}
+      <button type="button" class="lang-btn" data-lang="{{$c.Code}}">
+        <span class="num">{{add $i 1}}</span>
+        <span>{{$c.Label}}</span>
+      </button>
+      {{end}}
+    </div>
+    <div id="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const status = document.getElementById('status');
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        document.querySelectorAll('.lang-btn').forEach((b) => { b.disabled = true; });
+        status.textContent = '…';
+        try {
+          const r = await fetch('/api/lang', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lang: btn.dataset.lang }),
+          });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            status.textContent = data.error || 'Error';
+            status.className = 'err';
+            document.querySelectorAll('.lang-btn').forEach((b) => { b.disabled = false; });
+            return;
+          }
+          window.location.href = '/';
+        } catch (e) {
+          status.textContent = String(e);
+          status.className = 'err';
+          document.querySelectorAll('.lang-btn').forEach((b) => { b.disabled = false; });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

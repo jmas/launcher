@@ -35,6 +35,16 @@ func menuDrawUnderlay(
 
 // runLauncher — головний цикл: меню → runner → назад у меню.
 func runLauncher() {
+	ui, err := uiForLocale(primaryLangFromEnv())
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "launcher: i18n: %v\n", err)
+		os.Exit(1)
+	}
+	if setupModeFromEnv() {
+		runSetupMode()
+		return
+	}
+
 	menuPath := menuSourceFromArgs()
 	if menuPath == "" {
 		name := filepath.Base(os.Args[0])
@@ -43,11 +53,6 @@ func runLauncher() {
 		os.Exit(2)
 	}
 	closeBeforeRunner := closeBeforeRunnerFromEnv()
-	ui, err := uiForLocale(primaryLangFromEnv())
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "launcher: i18n: %v\n", err)
-		os.Exit(1)
-	}
 
 	applyLauncherLogLevel()
 	setLauncherConfigFlags()

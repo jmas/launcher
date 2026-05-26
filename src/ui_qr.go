@@ -94,3 +94,30 @@ func drawRemoteQRPanel(headerRowY, alignRight int32, lay menuLayout, q *qrPanel,
 	)
 	rl.DrawTexturePro(q.tex, src, dstR, rl.Vector2{}, 0, rl.White)
 }
+
+// drawQRPanelCentered — QR for setup / full-screen flows (horizontal center at cx).
+func drawQRPanelCentered(cx, topY int32, lay menuLayout, q *qrPanel, pageURL string) {
+	if pageURL == "" {
+		return
+	}
+	qrSize := lay.ThumbSize
+	q.ensure(pageURL, int(qrSize*2))
+	if !q.ok {
+		return
+	}
+	innerX := cx - qrSize/2
+	innerY := topY
+	whiteCorner := min(lay.CornerPx, max(2, qrSize/5))
+	drawRectRoundedXYWH(innerX, innerY, qrSize, qrSize, max(2, whiteCorner), rl.White)
+
+	padIn := scaleU32(lay.S, 3)
+	dst := qrSize - 2*padIn
+	src := rl.NewRectangle(0, 0, float32(q.tex.Width), float32(q.tex.Height))
+	dstR := rl.NewRectangle(
+		float32(innerX+padIn),
+		float32(innerY+padIn),
+		float32(dst),
+		float32(dst),
+	)
+	rl.DrawTexturePro(q.tex, src, dstR, rl.Vector2{}, 0, rl.White)
+}

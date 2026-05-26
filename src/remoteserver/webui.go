@@ -6,12 +6,19 @@ import (
 	"strings"
 )
 
+// LangChoice is one locale offered in setup mode.
+type LangChoice struct {
+	Code  string
+	Label string
+}
+
 // WebUI — localized copy for remote HTTP pages (from langs/*.json).
 type WebUI struct {
 	Lang string
 
-	TitlePlay string
-	TitlePIN  string
+	TitlePlay  string
+	TitlePIN   string
+	TitleSetup string
 
 	PlayHeading string
 	PlayHint    string
@@ -36,6 +43,25 @@ type WebUI struct {
 
 	PinHint   string
 	PinSubmit string
+
+	SetupAPSSID string
+
+	LangPickTitle string
+	LangPickHint  string
+	LangChoices   []LangChoice
+
+	SetupHeading      string
+	SetupHint         string
+	SetupStep1        string
+	SetupStep2        string
+	SetupStep3        string
+	WifiSSIDLabel     string
+	WifiPasswordLabel string
+	WifiSubmit        string
+	WifiEmptySSID     string
+	WifiSaving        string
+	WifiSaved         string
+	WifiError         string
 
 	ExtractorNoYtdlp    string
 	ExtractorListFailed string
@@ -78,6 +104,10 @@ func (w WebUI) ScriptI18n() template.JS {
 		"pinWrong":       w.PinWrong,
 		"pinOk":          w.PinOk,
 		"pinOfflineFmt":  w.PinOfflineFmt,
+		"wifiEmptySSID":  w.WifiEmptySSID,
+		"wifiSaving":     w.WifiSaving,
+		"wifiSaved":      w.WifiSaved,
+		"wifiError":      w.WifiError,
 	}
 	b, _ := json.Marshal(m)
 	return template.JS(b)
