@@ -16,6 +16,7 @@ type MenuView struct {
 	Subtitle  string           `json:"subtitle,omitempty"`
 	Source    string           `json:"source,omitempty"`
 	CanBack   bool             `json:"canBack"`
+	CanHome   bool             `json:"canHome"`
 	Selected  int              `json:"selected"`
 	Items     []MenuItemView   `json:"items"`
 }
@@ -26,6 +27,7 @@ type NavAction string
 const (
 	NavSelect   NavAction = "select"
 	NavBack     NavAction = "back"
+	NavHome     NavAction = "home"
 	NavOpenMenu NavAction = "open_menu"
 )
 

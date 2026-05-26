@@ -54,6 +54,7 @@ func remoteWebUI(ui uiStrings, lang string) remoteserver.WebUI {
 		MenuHeading:     ui.RemoteWebMenuHeading,
 		MenuHint:        ui.RemoteWebMenuHint,
 		MenuBack:        ui.RemoteWebMenuBack,
+		MenuHome:        ui.RemoteWebMenuHome,
 		MenuBusy:        ui.RemoteWebMenuBusy,
 		MenuLoading:     ui.RemoteWebMenuLoading,
 		OpenMenuHeading: ui.RemoteWebOpenMenuHeading,

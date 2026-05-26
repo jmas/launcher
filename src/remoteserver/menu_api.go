@@ -83,6 +83,8 @@ func navRequestFromJSON(action string, index int, url string) (NavRequest, strin
 		return NavRequest{Action: NavSelect, Index: index}, ""
 	case NavBack:
 		return NavRequest{Action: NavBack}, ""
+	case NavHome:
+		return NavRequest{Action: NavHome}, ""
 	case NavOpenMenu:
 		url = strings.TrimSpace(url)
 		if url == "" {

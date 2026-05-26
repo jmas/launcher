@@ -10,6 +10,8 @@ import (
 const (
 	textureMaxDimForRounding = 640
 	uiThumbnailCornerPercent = 18
+	// Вужча смуга AA — інакше напівпрозорі кути «підсвічують» рамку і дуга виглядає товстішою за пряму.
+	iconCornerFeatherPx float32 = 0.9
 	// Більше сегментів — плавніші дуги (DrawRectangleRoundedLines дає зубчасті рамки).
 	uiCornerSegments int32 = 32
 )
@@ -217,14 +219,14 @@ func fadeCornerOutsideCircle(img *rl.Image, x0, y0, x1, y1 int32, cx, cy, radius
 	if radius < 1 {
 		return
 	}
-	feather := float32(1.25)
-	if feather > radius*0.25 {
-		feather = radius * 0.25
+	// Вузька смуга AA на зовнішньому краї контенту; рамка малюється поверх кільця Ri…Ro.
+	feather := iconCornerFeatherPx
+	if feather > radius*0.15 {
+		feather = radius * 0.15
 	}
-	if feather < 0.75 {
-		feather = 0.75
+	if feather < 0.35 {
+		feather = 0.35
 	}
-	inner := radius - feather
 	for y := y0; y < y1; y++ {
 		py := float32(y) + 0.5
 		for x := x0; x < x1; x++ {
@@ -232,16 +234,16 @@ func fadeCornerOutsideCircle(img *rl.Image, x0, y0, x1, y1 int32, cx, cy, radius
 			dx := px - cx
 			dy := py - cy
 			dist := float32(math.Hypot(float64(dx), float64(dy)))
-			if dist >= radius {
+			if dist >= radius+feather {
 				c := rl.GetImageColor(*img, x, y)
 				c.A = 0
 				rl.ImageDrawPixel(img, x, y, c)
 				continue
 			}
-			if dist <= inner {
+			if dist <= radius {
 				continue
 			}
-			t := (radius - dist) / feather
+			t := 1 - (dist-radius)/feather
 			if t < 0 {
 				t = 0
 			} else if t > 1 {
@@ -268,6 +270,81 @@ func drawRectRoundedXYWH(x, y, w, h int32, cornerPx int32, col rl.Color) {
 	}
 	rec := rl.NewRectangle(float32(x), float32(y), float32(w), float32(h))
 	rl.DrawRectangleRounded(rec, roundnessNormForCornerPx(w, h, cornerPx), uiCornerSegments, col)
+}
+
+// drawRectCircularRoundedXYWH — заокруглення чвертинами кола (як у imageApplyRoundedCorners).
+func drawRectCircularRoundedXYWH(x, y, w, h, cornerPx int32, col rl.Color) {
+	if w <= 0 || h <= 0 {
+		return
+	}
+	if cornerPx <= 0 {
+		rl.DrawRectangle(x, y, w, h, col)
+		return
+	}
+	r := cornerPx
+	maxR := min(w, h) / 2
+	if r > maxR {
+		r = maxR
+	}
+	if r <= 0 {
+		rl.DrawRectangle(x, y, w, h, col)
+		return
+	}
+	rf := float32(r)
+	if w > 2*r {
+		rl.DrawRectangle(x+r, y, w-2*r, h, col)
+	}
+	if h > 2*r {
+		rl.DrawRectangle(x, y+r, w, h-2*r, col)
+	}
+	rl.DrawCircleV(rl.NewVector2(float32(x)+rf, float32(y)+rf), rf, col)
+	rl.DrawCircleV(rl.NewVector2(float32(x+w)-rf, float32(y)+rf), rf, col)
+	rl.DrawCircleV(rl.NewVector2(float32(x)+rf, float32(y+h)-rf), rf, col)
+	rl.DrawCircleV(rl.NewVector2(float32(x+w)-rf, float32(y+h)-rf), rf, col)
+}
+
+// drawIconCircularBorderRing — рамка поверх контенту (не під ним): однакова товщина на прямих і дугах.
+func drawIconCircularBorderRing(x, y, w, h, outerR, innerR int32, col rl.Color) {
+	if col.A == 0 || w <= 0 || h <= 0 {
+		return
+	}
+	ro := outerR
+	ri := innerR
+	if ro <= ri {
+		return
+	}
+	maxOuter := min(w, h) / 2
+	if ro > maxOuter {
+		ro = maxOuter
+	}
+	if ri > ro {
+		ri = ro - 1
+	}
+	if ri < 0 {
+		ri = 0
+	}
+	bw := ro - ri
+	if bw < 1 {
+		return
+	}
+	rif := float32(ri)
+	rof := float32(ro)
+	segs := uiCornerSegments / 4
+	if segs < 6 {
+		segs = 6
+	}
+	if w > 2*ro {
+		rl.DrawRectangle(x+ro, y, w-2*ro, bw, col)
+		rl.DrawRectangle(x+ro, y+h-bw, w-2*ro, bw, col)
+	}
+	if h > 2*ro {
+		rl.DrawRectangle(x, y+ro, bw, h-2*ro, col)
+		rl.DrawRectangle(x+w-bw, y+ro, bw, h-2*ro, col)
+	}
+	rl.DrawRing(rl.NewVector2(float32(x)+rof, float32(y)+rof), rif, rof, 180, 270, segs, col)
+	rl.DrawRing(rl.NewVector2(float32(x+w)-rof, float32(y)+rof), rif, rof, 270, 360, segs, col)
+	rl.DrawRing(rl.NewVector2(float32(x+w)-rof, float32(y+h)-rof), rif, rof, 0, 90, segs, col)
+	rl.DrawRing(rl.NewVector2(float32(x)+rof, float32(y+h)-rof), rif, rof, 90, 180, segs, col)
 }
 
 const (
@@ -440,6 +517,7 @@ func drawRoundedIcon(x, y, w, h int32, opts RoundedIconOpts) {
 	if bw <= 0 && opts.Border.A > 0 {
 		bw = iconBorderBasePx
 	}
+	innerCorner := textureCornerRadiusPx(min(iw, ih))
 	if opts.Border.A > 0 && bw > 0 {
 		minSz := min(w, h)
 		if bw*2 >= minSz {
@@ -455,24 +533,30 @@ func drawRoundedIcon(x, y, w, h int32, opts RoundedIconOpts) {
 		if iw < 1 || ih < 1 {
 			return
 		}
-		innerCorner := textureCornerRadiusPx(min(iw, ih))
+		innerCorner = textureCornerRadiusPx(min(iw, ih))
 		outerCorner := innerCorner + bw
 		maxOuter := min(w, h) / 2
 		if outerCorner > maxOuter {
 			outerCorner = maxOuter
 		}
-		drawRectRoundedXYWH(x, y, w, h, outerCorner, opts.Border)
 	}
-	innerCorner := textureCornerRadiusPx(min(iw, ih))
 	if opts.HaveTex {
 		tint := rl.White
 		if opts.Dim {
 			tint = opts.DimColor
 		}
 		drawScaledTexture(opts.Tex, ix, iy, iw, ih, tint)
-		return
+	} else {
+		drawRectCircularRoundedXYWH(ix, iy, iw, ih, innerCorner, opts.Placeholder)
 	}
-	drawRectRoundedXYWH(ix, iy, iw, ih, innerCorner, opts.Placeholder)
+	if opts.Border.A > 0 && bw > 0 {
+		outerCorner := innerCorner + bw
+		maxOuter := min(w, h) / 2
+		if outerCorner > maxOuter {
+			outerCorner = maxOuter
+		}
+		drawIconCircularBorderRing(x, y, w, h, outerCorner, innerCorner, opts.Border)
+	}
 }
 
 func imageExtsForURL(u string) []string {

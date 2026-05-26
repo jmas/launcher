@@ -30,7 +30,7 @@ func iconCachePath(src string, bakePx int32, aspect IconAspect) (string, error) 
 		return "", err
 	}
 	h := sha256.New()
-	_, _ = h.Write([]byte("launcher-icon-v3-aspect\n"))
+	_, _ = h.Write([]byte("launcher-icon-v4-corner-outward\n"))
 	_, _ = h.Write([]byte(strings.TrimSpace(src)))
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write([]byte(aspect.CacheKey()))

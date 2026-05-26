@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -236,11 +237,15 @@ func validDocumentType(t string) bool {
 // resolveMenuLink завантажує JSON за url пункту.
 // Лаунчер обробляє лише type "menu"; інші типи делегуються runners/<type>.sh.
 func resolveMenuLink(currentSource, ref string) (kind string, nav menuConfig, docPath string, resolved string, err error) {
+	return resolveMenuLinkCtx(context.Background(), currentSource, ref)
+}
+
+func resolveMenuLinkCtx(ctx context.Context, currentSource, ref string) (kind string, nav menuConfig, docPath string, resolved string, err error) {
 	resolved = resolveMenuSource(currentSource, ref)
 	if resolved == "" {
 		return "", menuConfig{}, "", "", fmt.Errorf("empty url")
 	}
-	raw, err := readMenuBytes(resolved)
+	raw, err := readMenuBytesCtx(ctx, resolved)
 	if err != nil {
 		return "", menuConfig{}, "", resolved, err
 	}
@@ -270,6 +275,7 @@ const (
 	menuActionRefresh
 	menuActionPlayURL
 	menuActionOpenMenu
+	menuActionHome
 )
 
 // menuNavEntry — один рівень стеку навігації (меню + стан UI + джерело JSON).
@@ -281,12 +287,16 @@ type menuNavEntry struct {
 
 // menuNavigator — історія меню для type: "menu" (Esc/← на вкладених рівнях).
 type menuNavigator struct {
-	entries []menuNavEntry
+	entries   []menuNavEntry
+	bootstrap menuNavEntry // початкове меню лаунчера (для «додому» з Remote UI)
 }
 
 func newMenuNavigator(root menuConfig, source string) *menuNavigator {
+	source = strings.TrimSpace(source)
+	entry := menuNavEntry{cfg: root, source: source}
 	return &menuNavigator{
-		entries: []menuNavEntry{{cfg: root, source: strings.TrimSpace(source)}},
+		entries:   []menuNavEntry{entry},
+		bootstrap: entry,
 	}
 }
 
@@ -304,6 +314,22 @@ func (n *menuNavigator) CurrentState() *launcherState {
 
 func (n *menuNavigator) CanBack() bool {
 	return len(n.entries) > 1
+}
+
+func (n *menuNavigator) CanHome() bool {
+	if len(n.entries) == 0 {
+		return false
+	}
+	return !menuSourcesEqual(n.CurrentSource(), n.bootstrap.source)
+}
+
+func (n *menuNavigator) captureBootstrapFromStack() {
+	for i := range n.entries {
+		if menuSourcesEqual(n.entries[i].source, n.bootstrap.source) {
+			n.bootstrap = n.entries[i]
+			return
+		}
+	}
 }
 
 // menuSourcesEqual — чи вказують два resolved url на те саме меню.
@@ -359,23 +385,57 @@ func (n *menuNavigator) Pop() bool {
 	if len(n.entries) <= 1 {
 		return false
 	}
+	n.captureBootstrapFromStack()
 	n.entries = n.entries[:len(n.entries)-1]
 	return true
 }
 
 // Reset replaces the navigation stack with a single menu level.
 func (n *menuNavigator) Reset(cfg menuConfig, source string) {
+	n.captureBootstrapFromStack()
 	n.entries = []menuNavEntry{{cfg: cfg, source: strings.TrimSpace(source)}}
+}
+
+// GoHome returns to the launcher bootstrap menu (reloads JSON from disk).
+func (n *menuNavigator) GoHome() error {
+	return n.GoHomeCtx(context.Background())
+}
+
+func (n *menuNavigator) GoHomeCtx(ctx context.Context) error {
+	if !n.CanHome() {
+		return fmt.Errorf("already at home menu")
+	}
+	cfg, err := loadMenuConfigCtx(ctx, n.bootstrap.source)
+	if err != nil {
+		return err
+	}
+	st := n.bootstrap.st
+	n.entries = []menuNavEntry{{cfg: cfg, source: n.bootstrap.source, st: st}}
+	if len(cfg.Items) == 0 {
+		st.Sel = 0
+	} else {
+		if st.Sel < 0 {
+			st.Sel = 0
+		}
+		if st.Sel >= len(cfg.Items) {
+			st.Sel = len(cfg.Items) - 1
+		}
+	}
+	return nil
 }
 
 // ReloadCurrent re-reads the JSON for the current menu level (local path or remote URL).
 func (n *menuNavigator) ReloadCurrent() error {
+	return n.ReloadCurrentCtx(context.Background())
+}
+
+func (n *menuNavigator) ReloadCurrentCtx(ctx context.Context) error {
 	if len(n.entries) == 0 {
 		return fmt.Errorf("no menu loaded")
 	}
 	idx := len(n.entries) - 1
 	source := n.entries[idx].source
-	cfg, err := loadMenuConfig(source)
+	cfg, err := loadMenuConfigCtx(ctx, source)
 	if err != nil {
 		return err
 	}
@@ -526,7 +586,11 @@ func parseMenuConfig(raw []byte, source string) (menuConfig, error) {
 }
 
 func loadMenuConfig(source string) (menuConfig, error) {
-	raw, err := readMenuBytes(source)
+	return loadMenuConfigCtx(context.Background(), source)
+}
+
+func loadMenuConfigCtx(ctx context.Context, source string) (menuConfig, error) {
+	raw, err := readMenuBytesCtx(ctx, source)
 	if err != nil {
 		return menuConfig{}, err
 	}
@@ -571,19 +635,24 @@ type backdropReadyMsg struct {
 }
 
 const (
-	backdropZoomStart = 1.08 // початковий масштаб при вході в меню (як zoom-out на macOS)
-	backdropZoomSpeed = 7.5  // швидкість ease-out до 1.0
+	backdropZoomStart      = 1.08 // початковий масштаб при вході в меню (як zoom-out на macOS)
+	backdropZoomSpeed      = 7.5  // швидкість ease-out до 1.0
+	backdropCrossfadeSpeed = 3.0  // швидкість розчинення між фонами
 )
 
-// menuBackdrop — фонове зображення екрана (ліниве завантаження).
+// menuBackdrop — фонове зображення екрана (ліниве завантаження + crossfade).
 type menuBackdrop struct {
 	Tex     rl.Texture2D
 	OK      bool
-	readyCh chan backdropReadyMsg
-	source  string
-	started bool
-	gen     uint64
-	zoomT   float32 // 0…1, анімація масштабу після завантаження / зміни меню
+	PrevTex rl.Texture2D
+	PrevOK  bool
+	blend   float32 // 0 = попередній, 1 = поточний
+
+	readyCh    chan backdropReadyMsg
+	activeRef  string // backgroundImage, що зараз показуємо або вантажимо
+	loadingRef string
+	gen        uint64
+	zoomT      float32
 }
 
 // zoomScale returns cover zoom for the current frame (1 = settled).
@@ -599,10 +668,69 @@ func (b *menuBackdrop) resetZoomAnim() {
 	b.zoomT = 0
 }
 
+func (b *menuBackdrop) promotePrevious() {
+	if b.PrevOK {
+		rl.UnloadTexture(b.PrevTex)
+	}
+	if b.OK {
+		b.PrevTex = b.Tex
+		b.PrevOK = true
+	}
+}
+
+func (b *menuBackdrop) unloadPrevious() {
+	if b.PrevOK {
+		rl.UnloadTexture(b.PrevTex)
+		b.PrevOK = false
+	}
+}
+
+func (b *menuBackdrop) tickCrossfade(dt float32) {
+	if !b.PrevOK {
+		if b.OK {
+			b.blend = 1
+		}
+		return
+	}
+	b.blend = lerpF32(b.blend, 1, min(1, backdropCrossfadeSpeed*dt))
+	if b.blend >= 0.995 {
+		b.blend = 1
+		b.unloadPrevious()
+	}
+}
+
+// drawMenuBackdropCover малює фон(и) з плавним переходом (викликати після ClearBackground).
+func drawMenuBackdropCover(b *menuBackdrop, menu *menuConfig, sw, sh int32, dt float32) {
+	if b == nil {
+		return
+	}
+	b.tickCrossfade(dt)
+	op := menu.backgroundImageOpacity()
+	if b.PrevOK && b.blend < 1 {
+		tint := rl.White
+		tint.A = uint8(float32(op) * (1 - b.blend) * 255)
+		if tint.A > 0 {
+			drawTextureCover(b.PrevTex, sw, sh, tint, 1)
+		}
+	}
+	if b.OK {
+		tint := rl.White
+		a := op
+		if b.PrevOK {
+			a *= b.blend
+		}
+		tint.A = uint8(a * 255)
+		if tint.A > 0 {
+			drawTextureCover(b.Tex, sw, sh, tint, b.zoomScale(dt))
+		}
+	}
+}
+
 func newMenuBackdrop() *menuBackdrop {
 	return &menuBackdrop{
 		readyCh: make(chan backdropReadyMsg, 1),
 		gen:     1,
+		blend:   1,
 	}
 }
 
@@ -612,8 +740,10 @@ func (b *menuBackdrop) unload() {
 		rl.UnloadTexture(b.Tex)
 		b.OK = false
 	}
-	b.source = ""
-	b.started = false
+	b.unloadPrevious()
+	b.activeRef = ""
+	b.loadingRef = ""
+	b.blend = 1
 	for {
 		select {
 		case <-b.readyCh:
@@ -623,47 +753,72 @@ func (b *menuBackdrop) unload() {
 	}
 }
 
-func (b *menuBackdrop) Poll(menuSource, ref string) {
+func (b *menuBackdrop) beginLoad(menuSource, ref string) {
+	source := resolveImageSource(menuSource, ref)
+	b.loadingRef = ref
+	gen := b.gen
+	ch := b.readyCh
+	sw, sh := screenSize()
+	go func() {
+		data, ok := loadPreparedBackdropBytes(source, sw, sh)
+		if !ok {
+			data = nil
+		}
+		select {
+		case ch <- backdropReadyMsg{source: ref, data: data, gen: gen}:
+		default:
+		}
+	}()
+}
+
+func (b *menuBackdrop) switchToRef(menuSource, ref string) {
 	ref = strings.TrimSpace(ref)
-	if ref == "" {
+	if ref == b.activeRef && (b.OK || b.loadingRef == ref) {
 		return
 	}
-	source := resolveImageSource(menuSource, ref)
-	if !b.started {
-		b.started = true
-		b.source = ref
-		gen := b.gen
-		ch := b.readyCh
-		sw, sh := screenSize()
-		go func() {
-			data, ok := loadPreparedBackdropBytes(source, sw, sh)
-			if !ok {
-				data = nil
-			}
-			select {
-			case ch <- backdropReadyMsg{source: ref, data: data, gen: gen}:
-			default:
-			}
-		}()
+	if b.OK || b.PrevOK {
+		b.promotePrevious()
+		b.OK = false
 	}
+	b.blend = 0
+	b.activeRef = ref
+	if ref == "" {
+		b.loadingRef = ""
+		return
+	}
+	b.gen++
+	b.beginLoad(menuSource, ref)
+}
+
+func (b *menuBackdrop) Poll(menuSource, ref string) {
+	ref = strings.TrimSpace(ref)
+	if ref != b.activeRef {
+		b.switchToRef(menuSource, ref)
+	}
+
 	select {
 	case msg := <-b.readyCh:
-		if msg.gen != b.gen || msg.source != ref {
+		if msg.gen != b.gen || msg.source != b.loadingRef || msg.source != b.activeRef {
 			return
 		}
+		b.loadingRef = ""
 		if len(msg.data) == 0 {
+			if !b.OK && b.PrevOK {
+				b.blend = 0
+			}
 			return
 		}
+		source := resolveImageSource(menuSource, msg.source)
 		tex, ok := textureFromImageBytes(source, msg.data, false, 0)
 		if !ok {
 			return
 		}
-		if b.OK {
-			rl.UnloadTexture(b.Tex)
-		}
 		b.Tex = tex
 		b.OK = true
 		b.resetZoomAnim()
+		if !b.PrevOK {
+			b.blend = 1
+		}
 	default:
 	}
 }

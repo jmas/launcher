@@ -63,6 +63,8 @@ LAUNCHER_STATUS: hide
 | `LAUNCHER_DESCRIPTOR_SOURCE` | Оригінальний URL дескриптора, якщо файл був remote |
 | `LAUNCHER_LANG`, `LAUNCHER_LANGS_DIR` | `video.sh` може підставляти переклади з `langs/` |
 | `MPV_EXTRA_ARGS`, `MPV_NO_YOUTUBE_DEFAULTS` | Додаткові налаштування mpv |
+| `MPV_LAUNCHER_RESUME` | `1` (за замовч.) — mpv зберігає позицію при виході (Esc) і продовжує з неї при повторному відкритті того самого URL/файлу; `0` — вимкнути |
+| `MPV_LAUNCHER_WATCH_LATER_DIR` | Каталог watch-later mpv (за замовч. `~/.cache/launcher/watch-later`) |
 | `NES_SAVE_STATE` | `1` (за замовч.) — RetroArch зберігає знімок при виході (Esc) і підвантажує його при наступному запуску тієї ж ROM; `0` — вимкнути |
 | `NES_SAVE_DIR` | Каталог для save state / SRAM (за замовч. `$TMPDIR/launcher/nes-saves`) |
 | `NES_EMULATOR`, `NES_INPUT`, `NES_EXTRA_ARGS` | Емулятор, профіль клавіш, додаткові аргументи RetroArch |

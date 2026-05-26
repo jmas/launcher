@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os/exec"
 	"path/filepath"
@@ -263,6 +264,8 @@ func linkResolveAlert(src string, err error, ui uiStrings) runnerFailureAlert {
 	lower := strings.ToLower(msg)
 	body := ui.LinkOpenFailed
 	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		body = ui.MenuLoadTimeout
 	case strings.Contains(lower, "missing type"), strings.Contains(lower, "invalid type"):
 		body = ui.LinkInvalidType
 	case strings.Contains(lower, "no items"):

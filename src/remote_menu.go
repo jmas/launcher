@@ -27,7 +27,7 @@ func attachRemoteRunner(remote *remoteserver.Server, cancel context.CancelFunc, 
 	}
 }
 
-func menuViewForRemote(menu *menuConfig, menuSource string, st *launcherState, canNavBack bool) remoteserver.MenuView {
+func menuViewForRemote(menu *menuConfig, menuSource string, st *launcherState, canNavBack, canNavHome bool) remoteserver.MenuView {
 	items := make([]remoteserver.MenuItemView, len(menu.Items))
 	for i, it := range menu.Items {
 		items[i] = remoteserver.MenuItemView{
@@ -48,6 +48,7 @@ func menuViewForRemote(menu *menuConfig, menuSource string, st *launcherState, c
 		Subtitle:  strings.TrimSpace(menu.Subtitle),
 		Source:    strings.TrimSpace(menuSource),
 		CanBack:   canNavBack,
+		CanHome:   canNavHome,
 		Selected:  sel,
 		Items:     items,
 	}
@@ -61,12 +62,17 @@ func dispatchRemoteNav(
 	items []menuItem,
 	n int,
 	canNavBack bool,
+	canNavHome bool,
 	ui uiStrings,
 ) (action menuAction, navTarget string, ok bool) {
 	switch req.Action {
 	case remoteserver.NavBack:
 		if canNavBack {
 			return menuActionBack, "", true
+		}
+	case remoteserver.NavHome:
+		if canNavHome {
+			return menuActionHome, "", true
 		}
 	case remoteserver.NavSelect:
 		if req.Index < 0 || req.Index >= n {

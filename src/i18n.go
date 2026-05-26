@@ -31,6 +31,8 @@ type uiStrings struct {
 	DigitItemNotFoundFmt   string `json:"digit_item_not_found_fmt"`
 	EmptyURL               string `json:"empty_url"`
 	PrepCancelHint         string `json:"prep_cancel_hint"`
+	MenuLoading            string `json:"menu_loading"`
+	MenuLoadTimeout        string `json:"menu_load_timeout"`
 	DownloadProgress       string `json:"download_progress"`
 	DownloadProgressPct    string `json:"download_progress_pct"`
 	CacheReady             string `json:"cache_ready"`
@@ -46,6 +48,7 @@ type uiStrings struct {
 	RemoteWebMenuHeading       string `json:"remote_web_menu_heading"`
 	RemoteWebMenuHint          string `json:"remote_web_menu_hint"`
 	RemoteWebMenuBack          string `json:"remote_web_menu_back"`
+	RemoteWebMenuHome          string `json:"remote_web_menu_home"`
 	RemoteWebMenuBusy          string `json:"remote_web_menu_busy"`
 	RemoteWebMenuLoading       string `json:"remote_web_menu_loading"`
 	RemoteWebOpenMenuHeading   string `json:"remote_web_open_menu_heading"`
@@ -195,6 +198,12 @@ func finalizeUIStrings(s *uiStrings) {
 	if strings.TrimSpace(s.PrepCancelHint) == "" {
 		s.PrepCancelHint = "Esc — cancel"
 	}
+	if strings.TrimSpace(s.MenuLoading) == "" {
+		s.MenuLoading = "Loading…"
+	}
+	if strings.TrimSpace(s.MenuLoadTimeout) == "" {
+		s.MenuLoadTimeout = "Loading took too long and was stopped."
+	}
 	if strings.TrimSpace(s.DownloadProgress) == "" {
 		s.DownloadProgress = "Downloading…"
 	}
@@ -235,6 +244,8 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		DigitItemNotFoundFmt:   pickString(over.DigitItemNotFoundFmt, base.DigitItemNotFoundFmt),
 		EmptyURL:               pickString(over.EmptyURL, base.EmptyURL),
 		PrepCancelHint:         pickString(over.PrepCancelHint, base.PrepCancelHint),
+		MenuLoading:            pickString(over.MenuLoading, base.MenuLoading),
+		MenuLoadTimeout:        pickString(over.MenuLoadTimeout, base.MenuLoadTimeout),
 		DownloadProgress:       pickString(over.DownloadProgress, base.DownloadProgress),
 		DownloadProgressPct:    pickString(over.DownloadProgressPct, base.DownloadProgressPct),
 		CacheReady:             pickString(over.CacheReady, base.CacheReady),
@@ -250,6 +261,7 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		RemoteWebMenuHeading:       pickString(over.RemoteWebMenuHeading, base.RemoteWebMenuHeading),
 		RemoteWebMenuHint:          pickString(over.RemoteWebMenuHint, base.RemoteWebMenuHint),
 		RemoteWebMenuBack:          pickString(over.RemoteWebMenuBack, base.RemoteWebMenuBack),
+		RemoteWebMenuHome:          pickString(over.RemoteWebMenuHome, base.RemoteWebMenuHome),
 		RemoteWebMenuBusy:          pickString(over.RemoteWebMenuBusy, base.RemoteWebMenuBusy),
 		RemoteWebMenuLoading:       pickString(over.RemoteWebMenuLoading, base.RemoteWebMenuLoading),
 		RemoteWebOpenMenuHeading:   pickString(over.RemoteWebOpenMenuHeading, base.RemoteWebOpenMenuHeading),

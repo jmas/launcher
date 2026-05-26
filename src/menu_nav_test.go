@@ -43,6 +43,46 @@ func TestMenuNavigatorReset(t *testing.T) {
 	if nav.CanBack() {
 		t.Fatal("expected no back after reset")
 	}
+	if !nav.CanHome() {
+		t.Fatal("expected home after reset away from bootstrap")
+	}
+}
+
+func TestMenuNavigatorGoHome(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	rootPath := filepath.Join(dir, "menu.json")
+	remotePath := filepath.Join(dir, "remote.json")
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(rootPath, `{"title":"root","type":"menu","items":[{"title":"A","url":"a.json"}]}`)
+	write(remotePath, `{"title":"remote","type":"menu","items":[{"title":"B","url":"b.json"}]}`)
+	root, err := loadMenuConfig(rootPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	remote, err := loadMenuConfig(remotePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nav := newMenuNavigator(root, rootPath)
+	nav.Reset(remote, remotePath)
+	if !nav.CanHome() {
+		t.Fatal("expected CanHome on replaced menu")
+	}
+	if err := nav.GoHome(); err != nil {
+		t.Fatalf("GoHome: %v", err)
+	}
+	if nav.Current().Title != "root" {
+		t.Fatalf("title = %q, want root", nav.Current().Title)
+	}
+	if nav.CanHome() {
+		t.Fatal("expected no home on bootstrap")
+	}
 }
 
 func TestOpenNavigationTruncatesToEarlierHistory(t *testing.T) {

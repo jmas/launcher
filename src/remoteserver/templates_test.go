@@ -10,7 +10,7 @@ func TestPageTemplatesExecute(t *testing.T) {
 	ui := WebUI{
 		Lang: "en", TitlePlay: "Play", TitlePIN: "Code",
 		PlayHeading: "H", PlayHint: "hint", URLLabel: "Link",
-		MenuHeading: "Menu", MenuHint: "mh", MenuBack: "Back",
+		MenuHeading: "Menu", MenuHint: "mh", MenuBack: "Back", MenuHome: "Home",
 		MenuBusy: "busy", MenuLoading: "load",
 		OpenMenuHeading: "Open", OpenMenuHint: "oh", OpenMenuLabel: "Menu URL",
 		PlaybackHeading: "Now", PlaybackHint: "ph", PlaybackClose: "Stop",

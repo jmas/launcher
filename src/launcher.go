@@ -14,6 +14,25 @@ import (
 	"launcher-test/src/remoteserver"
 )
 
+func menuDrawUnderlay(
+	menu *menuConfig,
+	menuSource string,
+	icons *menuIcons,
+	backdrop *menuBackdrop,
+	st *launcherState,
+	fonts *menuUIFonts,
+	ui uiStrings,
+	remote *remoteserver.Server,
+	qr *qrPanel,
+) func() {
+	return func() {
+		(&menuScreenPaint{
+			Menu: menu, MenuSource: menuSource, Icons: icons, Backdrop: backdrop,
+			St: st, Fonts: fonts, UI: ui, Remote: remote, QR: qr, SkipModals: true,
+		}).Draw()
+	}
+}
+
 // runLauncher — головний цикл: меню → runner → назад у меню.
 func runLauncher() {
 	menuPath := menuSourceFromArgs()
@@ -23,45 +42,53 @@ func runLauncher() {
 		fmt.Fprintf(os.Stderr, "example: %s content/menu.json\n", name)
 		os.Exit(2)
 	}
-	rootMenu, menuErr := loadMenuConfig(menuPath)
-	if menuErr != nil {
-		fmt.Fprintf(os.Stderr, "menu load %q: %v\n", menuPath, menuErr)
-		os.Exit(1)
-	}
-	nav := newMenuNavigator(rootMenu, menuPath)
-
 	closeBeforeRunner := closeBeforeRunnerFromEnv()
 	ui, err := uiForLocale(primaryLangFromEnv())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "launcher: i18n: %v\n", err)
 		os.Exit(1)
 	}
-	windowTitle := menuWindowTitle(nav.Current(), ui)
 
 	applyLauncherLogLevel()
 	setLauncherConfigFlags()
-	initLauncherWindow(windowTitle)
+	initLauncherWindow(ui.WindowTitle)
+
+	var uiFonts menuUIFonts
+	var interRasterLoaded int32 = -1
+	loadMenuFont := func() {
+		sw, sh := screenSize()
+		px := interRasterBasePx(sw, sh)
+		uiFonts.load(px)
+		interRasterLoaded = px
+	}
+	loadMenuFont()
+
+	stubMenu := menuConfig{}
+	var rootMenu menuConfig
+	menuLoadErr := runWithLoadingUI(loadingUIParams{
+		menu: &stubMenu, fonts: &uiFonts, ui: ui,
+	}, ui.MenuLoading, func(ctx context.Context, _ loadProgressReport) error {
+		var loadErr error
+		rootMenu, loadErr = loadMenuConfigCtx(ctx, menuPath)
+		return loadErr
+	})
+	if menuLoadErr != nil {
+		fmt.Fprintf(os.Stderr, "menu load %q: %v\n", menuPath, menuLoadErr)
+		os.Exit(1)
+	}
+	nav := newMenuNavigator(rootMenu, menuPath)
+	rl.SetWindowTitle(menuWindowTitle(nav.Current(), ui))
 
 	icons := newMenuIcons(len(nav.Current().Items))
 	backdrop := newMenuBackdrop()
 	reloadMenuAssets := func() {
 		icons.unload()
 		icons = newMenuIcons(len(nav.Current().Items))
-		backdrop.unload()
-		backdrop = newMenuBackdrop()
+		cur := nav.Current()
+		backdrop.Poll(nav.CurrentSource(), cur.BackgroundImage)
 	}
 	setMenuWindowTitle := func() {
 		rl.SetWindowTitle(menuWindowTitle(nav.Current(), ui))
-	}
-
-	var uiFonts menuUIFonts
-	var interRasterLoaded int32 = -1
-
-	loadMenuFont := func() {
-		sw, sh := screenSize()
-		px := interRasterBasePx(sw, sh)
-		uiFonts.load(px)
-		interRasterLoaded = px
 	}
 
 	reloadUIFontIfNeeded := func() {
@@ -71,8 +98,6 @@ func runLauncher() {
 			loadMenuFont()
 		}
 	}
-
-	loadMenuFont()
 
 	remoteSrv := startRemoteServerIfEnabled(ui, primaryLangFromEnv())
 	var qrBadge qrPanel
@@ -90,7 +115,7 @@ func runLauncher() {
 	for {
 		menu := nav.Current()
 		st := nav.CurrentState()
-		action, navTarget := menuLoop(menu, nav.CurrentSource(), icons, backdrop, st, nav.CanBack(), &uiFonts, ui, reloadUIFontIfNeeded, remoteSrv, &qrBadge)
+		action, navTarget := menuLoop(menu, nav.CurrentSource(), icons, backdrop, st, nav.CanBack(), nav.CanHome(), &uiFonts, ui, reloadUIFontIfNeeded, remoteSrv, &qrBadge)
 		switch action {
 		case menuActionQuit:
 			return
@@ -103,11 +128,40 @@ func runLauncher() {
 				setMenuWindowTitle()
 			}
 			continue
+		case menuActionHome:
+			homeErr := runWithLoadingUI(loadingUIParams{
+				menu: menu, backdrop: backdrop, fonts: &uiFonts, ui: ui,
+				DrawUnderlay: menuDrawUnderlay(menu, nav.CurrentSource(), icons, backdrop, st, &uiFonts, ui, remoteSrv, &qrBadge),
+			}, ui.MenuLoading, func(ctx context.Context, _ loadProgressReport) error {
+				return nav.GoHomeCtx(ctx)
+			})
+			if homeErr != nil {
+				if !isMenuLoadCancelErr(homeErr) {
+					st := nav.CurrentState()
+					st.Banner = fmt.Sprintf(ui.MenuRefreshFailedFmt, homeErr)
+					st.latchActionKeysUntilRelease()
+				}
+			} else {
+				st := nav.CurrentState()
+				st.Mode = menuUIModeBrowse
+				st.Banner = ""
+				st.latchActionKeysUntilRelease()
+				reloadMenuAssets()
+				setMenuWindowTitle()
+			}
+			continue
 		case menuActionRefresh:
 			st := nav.CurrentState()
-			if err := nav.ReloadCurrent(); err != nil {
-				tpl := ui.MenuRefreshFailedFmt
-				st.Banner = fmt.Sprintf(tpl, err)
+			reloadErr := runWithLoadingUI(loadingUIParams{
+				menu: menu, backdrop: backdrop, fonts: &uiFonts, ui: ui,
+				DrawUnderlay: menuDrawUnderlay(menu, nav.CurrentSource(), icons, backdrop, st, &uiFonts, ui, remoteSrv, &qrBadge),
+			}, ui.MenuLoading, func(ctx context.Context, _ loadProgressReport) error {
+				return nav.ReloadCurrentCtx(ctx)
+			})
+			if reloadErr != nil {
+				if !isMenuLoadCancelErr(reloadErr) {
+					st.Banner = fmt.Sprintf(ui.MenuRefreshFailedFmt, reloadErr)
+				}
 			} else {
 				st.Banner = ""
 				st.digitPick.reset()
@@ -118,11 +172,21 @@ func runLauncher() {
 			continue
 		case menuActionOpenMenu:
 			url := strings.TrimSpace(navTarget)
-			cfg, err := loadMenuConfig(url)
-			if err != nil {
-				st := nav.CurrentState()
-				st.Banner = fmt.Sprintf(ui.MenuRefreshFailedFmt, err)
-				st.latchActionKeysUntilRelease()
+			var cfg menuConfig
+			openErr := runWithLoadingUI(loadingUIParams{
+				menu: menu, backdrop: backdrop, fonts: &uiFonts, ui: ui,
+				DrawUnderlay: menuDrawUnderlay(menu, nav.CurrentSource(), icons, backdrop, st, &uiFonts, ui, remoteSrv, &qrBadge),
+			}, ui.MenuLoading, func(ctx context.Context, _ loadProgressReport) error {
+				var loadErr error
+				cfg, loadErr = loadMenuConfigCtx(ctx, url)
+				return loadErr
+			})
+			if openErr != nil {
+				if !isMenuLoadCancelErr(openErr) {
+					st := nav.CurrentState()
+					st.Banner = fmt.Sprintf(ui.MenuRefreshFailedFmt, openErr)
+					st.latchActionKeysUntilRelease()
+				}
 				continue
 			}
 			nav.Reset(cfg, url)
@@ -136,6 +200,8 @@ func runLauncher() {
 			if handleRemotePlayURL(openLinkParams{
 				nav:               nav,
 				menu:              menu,
+				menuSource:        nav.CurrentSource(),
+				icons:             icons,
 				st:                st,
 				ui:                ui,
 				uiFonts:           &uiFonts,
@@ -144,6 +210,7 @@ func runLauncher() {
 				reloadMenuAssets:  reloadMenuAssets,
 				loadMenuFont:      loadMenuFont,
 				remote:            remoteSrv,
+				qr:                &qrBadge,
 			}, navTarget) {
 				return
 			}
@@ -153,6 +220,8 @@ func runLauncher() {
 				nav:                nav,
 				navTarget:          navTarget,
 				menu:               menu,
+				menuSource:         nav.CurrentSource(),
+				icons:              icons,
 				st:                 st,
 				ui:                 ui,
 				uiFonts:            &uiFonts,
@@ -162,6 +231,7 @@ func runLauncher() {
 				loadMenuFont:       loadMenuFont,
 				setMenuWindowTitle: setMenuWindowTitle,
 				remote:             remoteSrv,
+				qr:                 &qrBadge,
 			}) {
 				return
 			}
@@ -175,6 +245,8 @@ type openLinkParams struct {
 	nav                *menuNavigator
 	navTarget          string
 	menu               *menuConfig
+	menuSource         string
+	icons              *menuIcons
 	st                 *launcherState
 	ui                 uiStrings
 	uiFonts            *menuUIFonts
@@ -184,13 +256,32 @@ type openLinkParams struct {
 	loadMenuFont       func()
 	setMenuWindowTitle func()
 	remote             *remoteserver.Server
+	qr                 *qrPanel
 }
 
 // handleMenuOpenLink resolves the item URL and runs a runner when needed.
 // Returns true when the application should exit.
 func handleMenuOpenLink(p openLinkParams) (quit bool) {
-	kind, child, docPath, src, err := resolveMenuLink(p.nav.CurrentSource(), p.navTarget)
+	var (
+		kind          string
+		child         menuConfig
+		docPath, src  string
+		err           error
+	)
+	loadErr := runWithLoadingUI(loadingUIParams{
+		menu: p.menu, backdrop: p.backdrop, fonts: p.uiFonts, ui: p.ui,
+		DrawUnderlay: menuDrawUnderlay(p.menu, p.menuSource, p.icons, p.backdrop, p.st, p.uiFonts, p.ui, p.remote, p.qr),
+	}, p.ui.MenuLoading, func(ctx context.Context, _ loadProgressReport) error {
+		kind, child, docPath, src, err = resolveMenuLinkCtx(ctx, p.nav.CurrentSource(), p.navTarget)
+		return err
+	})
+	if loadErr != nil {
+		err = loadErr
+	}
 	if err != nil {
+		if isMenuLoadCancelErr(err) {
+			return false
+		}
 		p.st.openRunnerFailureAlert(linkResolveAlert(src, err, p.ui))
 		return false
 	}
@@ -229,6 +320,8 @@ func handleMenuOpenLink(p openLinkParams) (quit bool) {
 		docPath:           docPath,
 		itemLabel:         itemLabel,
 		menu:              p.menu,
+		menuSource:        p.menuSource,
+		icons:             p.icons,
 		nav:               p.nav,
 		st:                p.st,
 		ui:                p.ui,
@@ -240,12 +333,15 @@ func handleMenuOpenLink(p openLinkParams) (quit bool) {
 		hooks:             hooks,
 		didHide:           &didHideLauncher,
 		remote:            p.remote,
+		qr:                p.qr,
 	})
 }
 
 type runnerItemParams struct {
 	kind, docPath, itemLabel string
 	menu                     *menuConfig
+	menuSource               string
+	icons                    *menuIcons
 	nav                      *menuNavigator
 	st                       *launcherState
 	ui                       uiStrings
@@ -257,6 +353,7 @@ type runnerItemParams struct {
 	hooks                    runnerExecHooks
 	didHide                  *bool
 	remote                   *remoteserver.Server
+	qr                       *qrPanel
 }
 
 // runRunnerForMenuItem prepares the descriptor, runs the runner script, shows errors.
@@ -272,33 +369,39 @@ func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
 	defer attachRemoteRunner(p.remote, cancelRun, stopNotify)()
 	p.hooks.stopCh = stopNotify
 
-	prepCtx, cancelPrep := context.WithCancel(runCtx)
-	defer cancelPrep()
-	shouldCancelPrep := func() bool {
+	var localDesc string
+	var prepCleanup func()
+	prepErr := runWithLoadingUI(loadingUIParams{
+		menu: p.menu, backdrop: p.backdrop, fonts: p.uiFonts, ui: p.ui,
+		DrawUnderlay: menuDrawUnderlay(p.menu, p.menuSource, p.icons, p.backdrop, p.st, p.uiFonts, p.ui, p.remote, p.qr),
+	}, p.ui.MenuLoading, func(ctx context.Context, report loadProgressReport) error {
 		if runCtx.Err() != nil {
-			return true
+			return runCtx.Err()
 		}
-		return (rl.WindowShouldClose() && quitAllowedFromEnv()) || rl.IsKeyPressed(rl.KeyEscape)
-	}
-	prep := &PrepCallbacks{
-		Context: prepCtx,
-		UI:      p.ui,
-		Progress: func(msg string, percent int) {
-			if shouldCancelPrep() {
-				cancelPrep()
-				return
-			}
-			if p.hooks.statusUI == nil || strings.TrimSpace(msg) == "" {
-				return
-			}
-			p.hooks.statusUI.drawProgress(msg, percent, true)
-			rl.PollInputEvents()
-		},
-		ShouldCancel: shouldCancelPrep,
-	}
-	localDesc, prepCleanup, prepErr := resolveRunnerDocPath(p.docPath, prep)
+		prep := &PrepCallbacks{
+			Context: ctx,
+			UI:      p.ui,
+			Progress: func(msg string, percent int) {
+				if strings.TrimSpace(msg) != "" {
+					report(msg, percent)
+				}
+			},
+			ShouldCancel: func() bool {
+				if runCtx.Err() != nil || ctx.Err() != nil {
+					return true
+				}
+				return (rl.WindowShouldClose() && quitAllowedFromEnv()) || rl.IsKeyPressed(rl.KeyEscape)
+			},
+		}
+		var err error
+		localDesc, prepCleanup, err = resolveRunnerDocPath(p.docPath, prep)
+		return err
+	})
 	if prepErr != nil {
-		if isDownloadCancelErr(prepErr) {
+		if prepCleanup != nil {
+			prepCleanup()
+		}
+		if isMenuLoadCancelErr(prepErr) {
 			return false
 		}
 		p.st.openRunnerFailureAlert(linkResolveAlert(p.docPath, prepErr, p.ui))

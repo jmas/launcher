@@ -2,6 +2,10 @@
 # Plays a type:"video" descriptor JSON via mpv. Invoked by the launcher as:
 #   runners/video.sh /absolute/or/relative/path/to/descriptor.json
 # Exit 0 on success; non-zero on failure (message on stderr).
+#
+# Resume playback (default on):
+#   MPV_LAUNCHER_RESUME=1|0 — save position on quit, continue on next open of the same URL/file
+#   MPV_LAUNCHER_WATCH_LATER_DIR — watch-later configs (default: ~/.cache/launcher/watch-later)
 set -euo pipefail
 
 fail() {
@@ -104,6 +108,27 @@ load_watchdog_enabled() {
 
 feedback_enabled() {
   [[ "${MPV_LAUNCHER_FEEDBACK:-}" != "0" ]]
+}
+
+video_resume_enabled() {
+  local v="${MPV_LAUNCHER_RESUME:-1}"
+  [[ "$v" != "0" && "$v" != "false" && "$v" != "no" ]]
+}
+
+watch_later_directory() {
+  if [[ -n "${MPV_LAUNCHER_WATCH_LATER_DIR:-}" ]]; then
+    echo "${MPV_LAUNCHER_WATCH_LATER_DIR}"
+    return
+  fi
+  if [[ -n "${XDG_CACHE_HOME:-}" ]]; then
+    echo "${XDG_CACHE_HOME}/launcher/watch-later"
+    return
+  fi
+  if [[ -n "${HOME:-}" ]]; then
+    echo "${HOME}/.cache/launcher/watch-later"
+    return
+  fi
+  echo "${TMPDIR:-/tmp}/launcher/watch-later"
 }
 
 # Buffering / format defaults for --ytdl (YouTube). Skipped when MPV_EXTRA_ARGS or
@@ -247,6 +272,16 @@ trap cleanup EXIT
 INPUT_CONF="$(launcher_mktemp .conf)"
 printf '%s\n' 'ESC quit' >"$INPUT_CONF"
 ARGS+=(--input-conf="$INPUT_CONF")
+
+if video_resume_enabled; then
+  wl_dir="$(watch_later_directory)"
+  mkdir -p "$wl_dir"
+  ARGS+=(
+    --watch-later-directory="$wl_dir"
+    --save-position-on-quit
+    --resume-playback=yes
+  )
+fi
 
 ARGS+=("$URL")
 

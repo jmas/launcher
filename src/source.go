@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 func isRemoteSource(s string) bool {
@@ -69,7 +68,7 @@ func readMenuBytesCtx(ctx context.Context, source string) ([]byte, error) {
 }
 
 func fetchMenuBytesCtx(ctx context.Context, menuURL string) ([]byte, error) {
-	client := &http.Client{Timeout: 20 * time.Second}
+	client := &http.Client{}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, menuURL, nil)
 	if err != nil {
 		return nil, err

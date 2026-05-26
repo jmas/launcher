@@ -14,14 +14,14 @@ fi
 # Larger UI (spacing, thumbnails, fonts). Override: LAUNCHER_UI_SCALE=1 ./run.sh
 export LAUNCHER_UI_SCALE="${LAUNCHER_UI_SCALE:-1.575}"
 # Menu background image strength (0…1). Override: LAUNCHER_BG_OPACITY=0.5 ./run.sh
-export LAUNCHER_BG_OPACITY="${LAUNCHER_BG_OPACITY:-0.25}"
+export LAUNCHER_BG_OPACITY="${LAUNCHER_BG_OPACITY:-0.65}"
 # UI surface opacity (0…1, 1 = solid): selected row bg, scrollbar track, separators, icon borders.
 export LAUNCHER_UI_SURFACE_OPACITY="${LAUNCHER_UI_SURFACE_OPACITY:-0.25}"
 # Soft UI opacity (0…1, 1 = solid): muted text, footer hint, scrollbar thumb.
 export LAUNCHER_UI_SOFT_OPACITY="${LAUNCHER_UI_SOFT_OPACITY:-0.75}"
 # Windowed mode for dev (default: fullscreen). Example: LAUNCHER_WINDOWED=1 ./run.sh
 # Optional size: LAUNCHER_WINDOW_W=1280 LAUNCHER_WINDOW_H=720
-# export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
+export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-1}"
 export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
 # Raylib + launcher logs: none | error | warn | info (default) | debug | trace | all
@@ -29,9 +29,16 @@ export LAUNCHER_LOG_LEVEL="${LAUNCHER_LOG_LEVEL:-warn}"
 # LAN play from phone (QR → http://LAN-IP/): LAUNCHER_REMOTE=0 to disable; LAUNCHER_REMOTE_PIN=1234 for PIN
 export LAUNCHER_REMOTE="${LAUNCHER_REMOTE:-1}"
 export LAUNCHER_REMOTE_PIN="${LAUNCHER_REMOTE_PIN:-1234}"
+# Menu/descriptor fetch timeout (seconds). 0 or unset = no limit. MPV video load: MPV_LAUNCHER_LOAD_TIMEOUT_SEC
+# export LAUNCHER_MENU_LOAD_TIMEOUT_SEC=600
+# Loader appears after this delay (default 100 s). 0 = show immediately. Milliseconds: LAUNCHER_LOAD_UI_DELAY_MS=500
+# export LAUNCHER_LOAD_UI_DELAY_SEC=100
+# mpv resume: MPV_LAUNCHER_RESUME=0 to disable; watch-later dir: MPV_LAUNCHER_WATCH_LATER_DIR
 
 if [[ $# -eq 0 ]]; then
-  set -- content/menu.json
+  # Default start source (menu path or URL).
+  # Override: LAUNCHER_MENU=content/manu.json ./run.sh
+  set -- "${LAUNCHER_MENU:-content/menu.json}"
 fi
 
 exec "./$BIN" "$@"

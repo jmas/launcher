@@ -70,6 +70,8 @@ func handleRemotePlayURL(p openLinkParams, url string) bool {
 		docPath:           localDesc,
 		itemLabel:         itemLabel,
 		menu:              p.menu,
+		menuSource:        p.menuSource,
+		icons:             p.icons,
 		nav:               p.nav,
 		st:                p.st,
 		ui:                p.ui,
@@ -81,5 +83,6 @@ func handleRemotePlayURL(p openLinkParams, url string) bool {
 		hooks:             hooks,
 		didHide:           &didHide,
 		remote:            p.remote,
+		qr:                p.qr,
 	})
 }

@@ -63,11 +63,7 @@ func warmupLauncherFrame(menu *menuConfig, backdrop *menuBackdrop) {
 	theme := menu.Theme()
 	rl.BeginDrawing()
 	rl.ClearBackground(theme.BG)
-	if backdrop != nil && backdrop.OK {
-		bgTint := rl.White
-		bgTint.A = uint8(menu.backgroundImageOpacity() * 255)
-		drawTextureCover(backdrop.Tex, sw, sh, bgTint)
-	}
+	drawMenuBackdropCover(backdrop, menu, sw, sh, 0)
 	rl.EndDrawing()
 }
 

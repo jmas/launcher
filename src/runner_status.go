@@ -17,11 +17,11 @@ type runnerStatusUI struct {
 }
 
 func (u *runnerStatusUI) draw(message string) {
-	u.drawProgress(message, -1, false)
+	u.drawProgress(message, -1, false, 0)
 }
 
-// drawProgress shows a modal status; percent 0–100 draws a bar, -1 is indeterminate (no bar).
-func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bool) {
+// drawProgress shows a modal status; percent 0–100 draws a bar, -1 shows a spinner (phase in radians).
+func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bool, spinPhase float32) {
 	if u == nil || strings.TrimSpace(message) == "" {
 		return
 	}
@@ -32,15 +32,13 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 
 	rl.BeginDrawing()
 	rl.ClearBackground(theme.BG)
-	if u.backdrop != nil && u.backdrop.OK {
-		bgTint := rl.White
-		bgTint.A = uint8(u.menu.backgroundImageOpacity() * 255)
-		drawTextureCover(u.backdrop.Tex, sw, sh, bgTint)
-	}
+	drawMenuBackdropCover(u.backdrop, u.menu, sw, sh, menuFrameDT())
 
 	boxH := scaleU32(lay.S, 96)
 	if percent >= 0 {
 		boxH += scaleU32(lay.S, 28)
+	} else {
+		boxH += scaleU32(lay.S, 56)
 	}
 	subtitle := ""
 	if showCancel {
@@ -55,6 +53,13 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 		SubtitleFont: u.fonts.Regular,
 		SubtitleSize: lay.SubtitleFS,
 	}, modalDialogBox{MaxWidth: scaleU32(lay.S, 560), Height: boxH})
+
+	if percent < 0 {
+		spinR := float32(scaleU32(lay.S, 22))
+		cx := sw / 2
+		cy := (sh-boxH)/2 + boxH - scaleU32(lay.S, 36)
+		drawIndeterminateSpinner(cx, cy, spinR, spinPhase, theme.Active)
+	}
 
 	if percent >= 0 {
 		maxW := min(sw-lay.M*2, scaleU32(lay.S, 560))

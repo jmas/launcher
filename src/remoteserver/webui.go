@@ -20,6 +20,7 @@ type WebUI struct {
 	MenuHeading   string
 	MenuHint      string
 	MenuBack      string
+	MenuHome      string
 	MenuBusy      string
 	MenuLoading   string
 	OpenMenuHeading string

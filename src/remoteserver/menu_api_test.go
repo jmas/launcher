@@ -11,6 +11,10 @@ func TestNavRequestFromJSON(t *testing.T) {
 	if err != "" || req.Action != NavBack {
 		t.Fatalf("back: %+v err=%q", req, err)
 	}
+	req, err = navRequestFromJSON("home", 0, "")
+	if err != "" || req.Action != NavHome {
+		t.Fatalf("home: %+v err=%q", req, err)
+	}
 	req, err = navRequestFromJSON("open_menu", 0, "https://x/menu.json")
 	if err != "" || req.Action != NavOpenMenu || req.URL != "https://x/menu.json" {
 		t.Fatalf("open_menu: %+v err=%q", req, err)

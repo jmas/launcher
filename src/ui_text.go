@@ -136,10 +136,10 @@ const menuItemRunePreCap = 1200
 const uiTextSpacing float32 = 1
 
 const (
-	uiTextShadowRadius int32 = 2
+	uiTextShadowRadius int32 = 1
 	uiTextShadowBiasX  int32 = 0
 	uiTextShadowBiasY  int32 = 1
-	uiTextShadowTapAlpha byte = 18
+	uiTextShadowTapAlpha byte = 16
 )
 
 var uiTextShadowOffsets = buildUITextShadowOffsets(uiTextShadowRadius, uiTextShadowBiasX, uiTextShadowBiasY)
