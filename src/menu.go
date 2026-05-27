@@ -682,8 +682,8 @@ type backdropReadyMsg struct {
 }
 
 const (
-	backdropZoomStart      = 1.08 // початковий масштаб при вході в меню (як zoom-out на macOS)
-	backdropZoomSpeed      = 7.5  // швидкість ease-out до 1.0
+	backdropZoomStart      = 1.18 // початковий масштаб при вході в меню (як zoom-out на macOS)
+	backdropZoomSpeed      = 4.2  // швидкість ease-out до 1.0 (повільніше, щоб зум був помітний під fade)
 	backdropCrossfadeSpeed = 3.0  // швидкість розчинення між фонами
 )
 
