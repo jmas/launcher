@@ -29,11 +29,11 @@ type RoundedIconOpts struct {
 
 const iconBorderBasePx int32 = 1
 
-// iconBorderForTheme — 1px (масштабовано) рамка: IconBorder або Active при виділенні.
+// iconBorderForTheme — 1px (масштабовано) рамка: IconBorder або chrome при виділенні.
 func iconBorderForTheme(t menuTheme, selected bool, pulse, scale float32) (rl.Color, int32) {
 	px := scaledIconBorderPx(scale)
 	if selected {
-		c := t.Active
+		c := colorAlpha(t.ChromeBase, 1)
 		c.A = uint8(lerpF32(160, 255, pulse))
 		return c, px
 	}
@@ -384,7 +384,7 @@ func modalColorOr(c, fallback rl.Color) rl.Color {
 	return c
 }
 
-// drawModalDialog — затемнений fullscreen + картка з рамкою theme.Active.
+// drawModalDialog — затемнений fullscreen + картка з рамкою chrome.
 func drawModalDialog(sw, sh int32, lay menuLayout, theme menuTheme, dlg modalDialog, box modalDialogBox) {
 	overlay := theme.BG
 	overlay.A = modalOverlayAlpha
@@ -468,7 +468,7 @@ func drawModalDialog(sw, sh int32, lay menuLayout, theme menuTheme, dlg modalDia
 	panel := theme.BG
 	panel.A = modalPanelAlpha
 	outerCorner := lay.CornerPx * 2
-	drawRectRoundedXYWH(boxX, boxY, boxW, boxH, outerCorner, theme.Active)
+	drawRectRoundedXYWH(boxX, boxY, boxW, boxH, outerCorner, colorAlpha(theme.ChromeBase, 1))
 	inset := modalBorderInset
 	drawRectRoundedXYWH(boxX+inset, boxY+inset, boxW-2*inset, boxH-2*inset, outerCorner, panel)
 

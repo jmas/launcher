@@ -48,7 +48,7 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 		Title:        message,
 		TitleFont:    titleFont,
 		TitleSize:    lay.TitleFS,
-		TitleColor:   theme.Active,
+		TitleColor:   theme.Text,
 		Subtitle:     subtitle,
 		SubtitleFont: u.fonts.Regular,
 		SubtitleSize: lay.SubtitleFS,
@@ -58,7 +58,7 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 		spinR := float32(scaleU32(lay.S, 22))
 		cx := sw / 2
 		cy := (sh-boxH)/2 + boxH - scaleU32(lay.S, 36)
-		drawIndeterminateSpinner(cx, cy, spinR, spinPhase, theme.Active)
+		drawIndeterminateSpinner(cx, cy, spinR, spinPhase, theme.Text)
 	}
 
 	if percent >= 0 {
@@ -74,7 +74,7 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 		barY := boxY + boxH - pad - barH
 		barX := boxX + pad
 		track := theme.Separator
-		fill := theme.Active
+		fill := theme.Text
 		if percent > 100 {
 			percent = 100
 		}

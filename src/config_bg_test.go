@@ -34,18 +34,18 @@ func TestMenuConfigBackgroundImageOpacity(t *testing.T) {
 		t.Fatalf("no image: got %v", noImage)
 	}
 
-	def := menuConfig{BackgroundImage: "bg.jpg"}.backgroundImageOpacity()
+	def := menuConfig{BgImage: "bg.jpg"}.backgroundImageOpacity()
 	if def != defaultBackgroundImageOpacity {
 		t.Fatalf("default: got %v want %v", def, defaultBackgroundImageOpacity)
 	}
 
-	json := menuConfig{BackgroundImage: "bg.jpg", BackgroundOpacity: 0.5}.backgroundImageOpacity()
+	json := menuConfig{BgImage: "bg.jpg", BackgroundOpacity: 0.5}.backgroundImageOpacity()
 	if json != 0.5 {
 		t.Fatalf("json: got %v", json)
 	}
 
 	t.Setenv("LAUNCHER_BG_OPACITY", "0.9")
-	env := menuConfig{BackgroundImage: "bg.jpg", BackgroundOpacity: 0.5}.backgroundImageOpacity()
+	env := menuConfig{BgImage: "bg.jpg", BackgroundOpacity: 0.5}.backgroundImageOpacity()
 	if env != 0.9 {
 		t.Fatalf("env override: got %v", env)
 	}

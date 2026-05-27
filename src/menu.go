@@ -22,42 +22,78 @@ type menuConfig struct {
 	Subtitle   string     `json:"subtitle"` // optional header line before item counter
 	Icon       string     `json:"icon"`
 	Type       string     `json:"type"`
-	Background      string     `json:"background"`      // #RGB або #RRGGBB
-	BackgroundImage   string  `json:"backgroundImage"`   // URL або шлях до файлу (cover)
-	BackgroundOpacity float64 `json:"backgroundOpacity"` // 0…1, непрозорість backgroundImage (за замовч. 0.68; див. LAUNCHER_BG_OPACITY)
-	Color             string  `json:"color"`             // основний колір тексту
-	Active     string     `json:"active"`     // акцент: індекс, рамка миниатюри
+	// Background is deprecated. If empty, we derive a dark background from `color`.
+	Background string `json:"background"`
+
+	// BgImage is the new name for the menu background image.
+	BgImage string `json:"bgImage"`
+	// BackgroundImage is kept for backward compatibility (old JSON field name).
+	BackgroundImage string `json:"backgroundImage"`
+
+	BackgroundOpacity float64 `json:"backgroundOpacity"` // 0…1, непрозорість bgImage (за замовч. 0.68; див. LAUNCHER_BG_OPACITY)
+	Color             string  `json:"color"`             // базовий колір chrome (рамки, скрол, виділення рядка). Текст завжди білий.
 	IconAspect string     `json:"iconAspect"` // default item thumb ratio: square, 16:9, 4:3, original, W:H
 	Items      []menuItem `json:"items"`
 }
 
-// menuTheme — кольори UI з menu.json (і значення за замовчуванням).
+func (c menuConfig) bgImageRef() string {
+	if s := strings.TrimSpace(c.BgImage); s != "" {
+		return s
+	}
+	return strings.TrimSpace(c.BackgroundImage)
+}
+
+// menuTheme — текст завжди білий; menu.json "color" — база для chrome (рамки, скрол, виділення).
 type menuTheme struct {
 	BG          rl.Color
 	Text        rl.Color
 	TextMuted   rl.Color
 	TextDim     rl.Color
 	Footer      rl.Color
-	Active      rl.Color
-	IconBorder  rl.Color // рамка миниатюр/іконок (за замовчуванням)
+	ChromeBase  rl.Color // RGB з menu.json "color" (A=255)
+	IconBorder  rl.Color
 	RowActive   rl.Color
 	Separator   rl.Color
 	ScrollTrack rl.Color
 	ScrollThumb rl.Color
 }
 
-// Прозорість похідних від menu.json "color" (лише альфа; RGB спільні).
+// Прозорість chrome (menu.json color) — LAUNCHER_UI_SURFACE_OPACITY перекриває всі surface-рівні.
 const (
-	themeOpMuted       = 0.55
-	themeOpDim         = 0.78
-	themeOpFooter      = 0.42
 	themeOpRowActive   = 0.16
 	themeOpSeparator   = 0.28
 	themeOpIconBorder  = 0.38
 	themeOpScrollTrack = 0.18
 	themeOpScrollThumb = 0.48
-	themeSelTextAlphaMin = float32(180) // пульс виділеного тексту/індексу (0…255)
 )
+
+// Прозорість білого тексту — LAUNCHER_UI_SOFT_OPACITY перекриває всі soft-рівні.
+const (
+	themeOpTextMuted  = 0.55
+	themeOpTextDim    = 0.78
+	themeOpTextFooter = 0.42
+	themeSelTextAlphaMin = float32(180) // пульс рамки виділеної іконки (0…255)
+)
+
+func themeUITextColor() rl.Color {
+	return rl.NewColor(255, 255, 255, 255)
+}
+
+func themeDefaultChromeColor() rl.Color {
+	return rl.NewColor(255, 255, 255, 255)
+}
+
+func deriveDarkBackground(chrome rl.Color) rl.Color {
+	// Dark, slightly tinted background derived from chrome base color.
+	// Mix ~10% chrome into near-black for a consistent dark UI.
+	const keep = float32(0.10)
+	return rl.NewColor(
+		uint8(float32(chrome.R)*keep+0.5),
+		uint8(float32(chrome.G)*keep+0.5),
+		uint8(float32(chrome.B)*keep+0.5),
+		255,
+	)
+}
 
 func colorAlpha(base rl.Color, opacity float32) rl.Color {
 	if opacity < 0 {
@@ -77,20 +113,23 @@ func themeSelectedPulseAlphaMin() float32 {
 	return themeSelTextAlphaMin
 }
 
-func applyColorTheme(t *menuTheme, base rl.Color) {
-	t.Text = base
-	t.Text.A = 255
+func applyTextTheme(t *menuTheme) {
+	white := themeUITextColor()
+	t.Text = white
 	if op, ok := uiSoftOpacityFromEnv(); ok {
-		t.TextMuted = colorAlpha(base, op)
-		t.TextDim = colorAlpha(base, op)
-		t.Footer = colorAlpha(base, op)
-		t.ScrollThumb = colorAlpha(base, op)
+		t.TextMuted = colorAlpha(white, op)
+		t.TextDim = colorAlpha(white, op)
+		t.Footer = colorAlpha(white, op)
 	} else {
-		t.TextMuted = colorAlpha(base, themeOpMuted)
-		t.TextDim = colorAlpha(base, themeOpDim)
-		t.Footer = colorAlpha(base, themeOpFooter)
-		t.ScrollThumb = colorAlpha(base, themeOpScrollThumb)
+		t.TextMuted = colorAlpha(white, themeOpTextMuted)
+		t.TextDim = colorAlpha(white, themeOpTextDim)
+		t.Footer = colorAlpha(white, themeOpTextFooter)
 	}
+}
+
+func applyChromeTheme(t *menuTheme, base rl.Color) {
+	base.A = 255
+	t.ChromeBase = base
 	if op, ok := uiSurfaceOpacityFromEnv(); ok {
 		t.RowActive = colorAlpha(base, op)
 		t.Separator = colorAlpha(base, op)
@@ -102,19 +141,22 @@ func applyColorTheme(t *menuTheme, base rl.Color) {
 		t.IconBorder = colorAlpha(base, themeOpIconBorder)
 		t.ScrollTrack = colorAlpha(base, themeOpScrollTrack)
 	}
+	if op, ok := uiSoftOpacityFromEnv(); ok {
+		t.ScrollThumb = colorAlpha(base, op)
+	} else {
+		t.ScrollThumb = colorAlpha(base, themeOpScrollThumb)
+	}
 }
 
 func defaultMenuTheme() menuTheme {
-	bg := rl.NewColor(12, 12, 12, 255)
-	text := rl.NewColor(232, 232, 236, 255)
-	active := rl.NewColor(72, 199, 116, 255)
-	t := menuTheme{BG: bg, Active: active}
-	applyColorTheme(&t, text)
+	t := menuTheme{BG: rl.NewColor(12, 12, 12, 255)}
+	applyTextTheme(&t)
+	applyChromeTheme(&t, themeDefaultChromeColor())
 	return t
 }
 
 func (c menuConfig) backgroundImageOpacity() float32 {
-	if strings.TrimSpace(c.BackgroundImage) == "" {
+	if strings.TrimSpace(c.bgImageRef()) == "" {
 		return 1
 	}
 	if op, ok := backgroundImageOpacityFromEnv(); ok {
@@ -134,12 +176,17 @@ func (c menuConfig) Theme() menuTheme {
 	t := defaultMenuTheme()
 	if col, ok := parseMenuColor(c.Background); ok {
 		t.BG = col
+	} else {
+		// Derive background from chrome base color if `background` is omitted.
+		chrome := themeDefaultChromeColor()
+		if col, ok := parseMenuColor(c.Color); ok {
+			chrome = col
+		}
+		t.BG = deriveDarkBackground(chrome)
 	}
+	applyTextTheme(&t)
 	if col, ok := parseMenuColor(c.Color); ok {
-		applyColorTheme(&t, col)
-	}
-	if col, ok := parseMenuColor(c.Active); ok {
-		t.Active = col
+		applyChromeTheme(&t, col)
 	}
 	return t
 }

@@ -41,7 +41,7 @@ fi
 # Larger UI (spacing, thumbnails, fonts). Override: LAUNCHER_UI_SCALE=1 ./run.sh
 export LAUNCHER_UI_SCALE="${LAUNCHER_UI_SCALE:-1.575}"
 # Menu background image strength (0…1). Override: LAUNCHER_BG_OPACITY=0.5 ./run.sh
-export LAUNCHER_BG_OPACITY="${LAUNCHER_BG_OPACITY:-0.75}"
+export LAUNCHER_BG_OPACITY="${LAUNCHER_BG_OPACITY:-0.5}"
 # UI surface opacity (0…1, 1 = solid): selected row bg, scrollbar track, separators, icon borders.
 export LAUNCHER_UI_SURFACE_OPACITY="${LAUNCHER_UI_SURFACE_OPACITY:-0.25}"
 # Soft UI opacity (0…1, 1 = solid): muted text, footer hint, scrollbar thumb.

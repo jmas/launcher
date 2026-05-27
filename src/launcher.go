@@ -90,7 +90,7 @@ func runLauncher() {
 		icons.unload()
 		icons = newMenuIcons(len(nav.Current().Items))
 		cur := nav.Current()
-		backdrop.Poll(nav.CurrentSource(), cur.BackgroundImage)
+		backdrop.Poll(nav.CurrentSource(), cur.bgImageRef())
 	}
 	setMenuWindowTitle := func() {
 		rl.SetWindowTitle(menuWindowTitle(nav.Current(), ui))

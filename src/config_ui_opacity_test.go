@@ -37,44 +37,57 @@ func TestUIOpacityFromEnv(t *testing.T) {
 }
 
 func TestMenuThemeUIOpacityEnv(t *testing.T) {
-	base := rl.NewColor(200, 200, 200, 255)
+	chrome := rl.NewColor(180, 200, 220, 255)
+	white := themeUITextColor()
 
 	t.Setenv("LAUNCHER_UI_SURFACE_OPACITY", "")
 	t.Setenv("LAUNCHER_UI_SOFT_OPACITY", "")
-	def := defaultMenuTheme()
-	applyColorTheme(&def, base)
-	wantRowDef := colorAlpha(base, themeOpRowActive).A
+	def := menuTheme{}
+	applyTextTheme(&def)
+	applyChromeTheme(&def, chrome)
+	wantRowDef := colorAlpha(chrome, themeOpRowActive).A
 	if def.RowActive.A != wantRowDef {
 		t.Fatalf("default row alpha: got %d want %d", def.RowActive.A, wantRowDef)
 	}
-	wantMutedDef := colorAlpha(base, themeOpMuted).A
+	wantMutedDef := colorAlpha(white, themeOpTextMuted).A
 	if def.TextMuted.A != wantMutedDef {
 		t.Fatalf("default muted alpha: got %d want %d", def.TextMuted.A, wantMutedDef)
+	}
+	if def.Text != white {
+		t.Fatalf("text should be white: got %+v", def.Text)
 	}
 
 	t.Setenv("LAUNCHER_UI_SURFACE_OPACITY", "1")
 	t.Setenv("LAUNCHER_UI_SOFT_OPACITY", "1")
-	opaque := defaultMenuTheme()
-	applyColorTheme(&opaque, base)
+	opaque := menuTheme{}
+	applyTextTheme(&opaque)
+	applyChromeTheme(&opaque, chrome)
 	if opaque.RowActive.A != 255 {
 		t.Fatalf("surface=1 row alpha: got %d want 255", opaque.RowActive.A)
 	}
 	if opaque.TextMuted.A != 255 {
 		t.Fatalf("soft=1 muted alpha: got %d want 255", opaque.TextMuted.A)
 	}
-	if opaque.ScrollTrack.A != opaque.ScrollThumb.A {
-		t.Fatal("with both env set, scroll track and thumb should match")
+	if opaque.ScrollTrack.A != opaque.RowActive.A {
+		t.Fatal("surface=1: scroll track should match row highlight")
+	}
+	if opaque.ScrollThumb.A != opaque.TextMuted.A {
+		t.Fatal("soft=1: scroll thumb should match muted text")
 	}
 
 	t.Setenv("LAUNCHER_UI_SURFACE_OPACITY", "0.5")
 	t.Setenv("LAUNCHER_UI_SOFT_OPACITY", "0.5")
-	half := defaultMenuTheme()
-	applyColorTheme(&half, base)
+	half := menuTheme{}
+	applyTextTheme(&half)
+	applyChromeTheme(&half, chrome)
 	if half.RowActive.A != 128 {
 		t.Fatalf("surface=0.5 row alpha: got %d want 128", half.RowActive.A)
 	}
 	if half.TextMuted.A != 128 {
 		t.Fatalf("soft=0.5 muted alpha: got %d want 128", half.TextMuted.A)
+	}
+	if half.ScrollThumb.A != half.TextMuted.A {
+		t.Fatal("soft=0.5: scroll thumb should match muted text")
 	}
 }
 

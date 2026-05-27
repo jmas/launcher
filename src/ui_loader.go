@@ -161,7 +161,7 @@ func drawSoftLoadingOverlay(theme menuTheme, fonts *menuUIFonts, ui uiStrings, m
 	panel.A = uint8(float32(230) * fade)
 	corner := min(lay.CornerPx, boxH/3)
 	drawRectRoundedXYWH(boxX, boxY, boxW, boxH, corner, panel)
-	border := theme.Active
+	border := theme.Text
 	border.A = uint8(float32(200) * fade)
 	drawRectRoundedXYWH(boxX, boxY, boxW, boxH, corner, border)
 	inset := modalBorderInset
@@ -171,7 +171,7 @@ func drawSoftLoadingOverlay(theme menuTheme, fonts *menuUIFonts, ui uiStrings, m
 
 	spinCX := boxX + pad + int32(spinR)
 	spinCY := boxY + pad + lineH/2
-	spinCol := theme.Active
+	spinCol := theme.Text
 	spinCol.A = uint8(float32(255) * fade)
 	drawIndeterminateSpinner(spinCX, spinCY, spinR, spinPhase, spinCol)
 
@@ -187,7 +187,7 @@ func drawSoftLoadingOverlay(theme menuTheme, fonts *menuUIFonts, ui uiStrings, m
 		barY := ty + lineH + barGap
 		track := theme.Separator
 		track.A = uint8(float32(track.A) * fade)
-		fill := theme.Active
+		fill := theme.Text
 		fill.A = uint8(float32(255) * fade)
 		barCorner := min(barH/2, scaleU32(lay.S, 4))
 		drawRectRoundedXYWH(barX, barY, barW, barH, barCorner, track)

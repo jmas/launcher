@@ -87,12 +87,9 @@ func runSetupMode() {
 		rl.CloseWindow()
 	}()
 
-	theme := menuTheme{
-		BG:        rl.NewColor(12, 12, 12, 255),
-		Text:      rl.NewColor(232, 232, 236, 255),
-		TextMuted: rl.NewColor(232, 232, 236, 140),
-		Active:    rl.NewColor(72, 199, 116, 255),
-	}
+	theme := menuTheme{BG: rl.NewColor(12, 12, 12, 255)}
+	applyTextTheme(&theme)
+	applyChromeTheme(&theme, themeDefaultChromeColor())
 
 	var pageURL string
 	if remoteSrv != nil {
@@ -238,7 +235,7 @@ func drawSetupLangScreen(sw, sh int32, fonts *menuUIFonts, ui uiStrings, theme m
 	}
 	cx := sw / 2
 	y := lay.M + scaleU32(lay.S, 8)
-	drawUITextCentered(titleFont, "①", cx, y, lay.TitleFS*1.2, theme.Active)
+	drawUITextCentered(titleFont, "①", cx, y, lay.TitleFS*1.2, theme.Text)
 	y += int32(lay.TitleFS*1.2) + lay.TextGap
 	drawUITextCentered(titleFont, ui.SetupLangTitle, cx, y, lay.TitleFS, theme.Text)
 	y += int32(lay.TitleFS) + lay.TextGap*2
@@ -252,15 +249,24 @@ func drawSetupLangScreen(sw, sh int32, fonts *menuUIFonts, ui uiStrings, theme m
 		scroll = sel - maxVisible + 1
 	}
 
+	fs := lay.SubtitleFS * 1.15
+	rowH := int32(fs) + lay.TextGap*2
+	cardW := sw - lay.M*2
+	cardX := lay.M
+	rowCorner := min(lay.CornerPx, rowH/3)
 	for i := scroll; i < len(choices) && i < scroll+maxVisible; i++ {
 		c := choices[i]
+		if i == sel {
+			drawRectRoundedXYWH(cardX, y, cardW, rowH, rowCorner, theme.RowActive)
+		}
 		col := theme.TextMuted
 		if i == sel {
-			col = theme.Active
+			col = theme.Text
 		}
 		line := strconv.Itoa(i+1) + "   " + c.Label
-		drawUITextCentered(fonts.Regular, line, cx, y, lay.SubtitleFS*1.15, col)
-		y += int32(lay.SubtitleFS*1.15) + lay.TextGap*2
+		textY := y + (rowH-int32(fs))/2
+		drawUITextCentered(fonts.Regular, line, cx, textY, fs, col)
+		y += rowH
 	}
 
 	y = sh - scaleU32(lay.S, 48)
@@ -323,7 +329,7 @@ func drawSetupStepWithHighlight(fonts *menuUIFonts, cx, y int32, line, highlight
 		drawUIText(fonts.Regular, prefix, x, y, fs, theme.Text)
 		x += int32(wPrefix)
 	}
-	drawUIText(fonts.Medium, highlight, x, y, fs*1.05, theme.Active)
+	drawUIText(fonts.Medium, highlight, x, y, fs*1.05, theme.Text)
 	x += int32(wHi)
 	if suffix != "" {
 		drawUIText(fonts.Regular, suffix, x, y, fs, theme.Text)

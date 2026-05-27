@@ -31,12 +31,12 @@ func uiOpacityFromEnv(key string) (float32, bool) {
 	return x, true
 }
 
-// uiSurfaceOpacityFromEnv — LAUNCHER_UI_SURFACE_OPACITY: фон виділеного рядка, трек скролбару, розділювачі, рамки іконок.
+// uiSurfaceOpacityFromEnv — LAUNCHER_UI_SURFACE_OPACITY: непрозорість chrome (рядок, трек, рамки) з menu.json color.
 func uiSurfaceOpacityFromEnv() (float32, bool) {
 	return uiOpacityFromEnv("LAUNCHER_UI_SURFACE_OPACITY")
 }
 
-// uiSoftOpacityFromEnv — LAUNCHER_UI_SOFT_OPACITY: приглушений текст, підказка внизу, повзунок скролбару.
+// uiSoftOpacityFromEnv — LAUNCHER_UI_SOFT_OPACITY: приглушений білий текст, підказка, повзунок скролбару (color).
 func uiSoftOpacityFromEnv() (float32, bool) {
 	return uiOpacityFromEnv("LAUNCHER_UI_SOFT_OPACITY")
 }

@@ -84,13 +84,12 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		}
 		_ = remoteReserve
 		footerTextY := sh - lay.M - lay.FooterBottomPad - int32(lay.FooterFS*0.95)
-		footerSepY := footerTextY - lay.FooterSepGap - lay.SepH
-		footerTop := footerSepY - lay.ListFooterGap
+		footerTop := footerTextY - lay.FooterSepGap - lay.ListFooterGap
 		bannerH := int32(0)
 		if st.Banner != "" {
 			bannerH += int32(len(wrapBannerLines(st.Banner, cols, 3)))*lay.BanStep + lay.BanStep
 		}
-		listY := headerY + lay.HeaderBlockH + bannerH
+		listY := headerY + lay.HeaderBlockH + bannerH + lay.HeaderListGap
 		listH := footerTop - listY
 		if listH < lay.RowH {
 			listH = lay.RowH
@@ -163,7 +162,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			lastVis = n - 1
 		}
 		icons.Poll(*menu, menuSource, lay, firstVis, lastVis)
-		backdrop.Poll(menuSource, menu.BackgroundImage)
+		backdrop.Poll(menuSource, menu.bgImageRef())
 
 		dt := menuFrameDT()
 		targetY := float32(listRowTop(listY, lay, st.Sel, st.ListScroll))

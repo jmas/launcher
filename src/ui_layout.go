@@ -109,6 +109,7 @@ type menuLayout struct {
 	FooterFS   float32
 
 	HeaderBlockH int32 // title + count + separator
+	HeaderListGap int32 // додатковий вертикальний відступ між хедером і списком
 	SepH         int32
 	BanStep      int32
 	ColsMin      int
@@ -132,11 +133,17 @@ func menuLayoutForScreen(sw, sh int32) menuLayout {
 	}
 	rowH := thumbSz + 2*thumbPad
 	rowGap := scaleU32(s, 6)
-	headerBlock := scaleU32(s, 18) + rowH + scaleU32(s, 14)
+	headerTopPad := scaleU32(s, 18)
+	headerBottomPad := scaleU32(s, 14)
+	headerBlock := headerTopPad + rowH + headerBottomPad
+	// Default spacing between header icon and the first row icon is:
+	//   gap = 2*ThumbPad + headerBottomPad
+	// Double it by adding the same amount as extra padding before the list.
+	headerListGap := 2*thumbPad + headerBottomPad
 	return menuLayout{
 		S: s,
 
-		M:          scaleU32(s, 36),
+		M:          scaleU32(s, 26),
 		RowH:       rowH,
 		RowGap:     rowGap,
 		RowStride:  rowH + rowGap,
@@ -148,7 +155,7 @@ func menuLayoutForScreen(sw, sh int32) menuLayout {
 		ScrollBarW: scaleU32(s, 6),
 		ScrollPad:  scaleU32(s, 10),
 		FooterH:         scaleU32(s, 28),
-		FooterBottomPad: scaleU32(s, 8),
+		FooterBottomPad: scaleU32(s, 2),
 		FooterSepGap:    scaleU32(s, 8),
 		ListFooterGap:   scaleU32(s, 10),
 		CornerPx:       scaleU32(s, 8),
@@ -161,6 +168,7 @@ func menuLayoutForScreen(sw, sh int32) menuLayout {
 		FooterFS:   scaleF32(s, 14),
 
 		HeaderBlockH: headerBlock,
+		HeaderListGap: headerListGap,
 		SepH:         scaleU32(s, 1),
 		BanStep:      scaleU32(s, 22),
 		ColsMin:      max(16, int(float32(32)*s+0.5)),

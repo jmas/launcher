@@ -87,13 +87,12 @@ func (p *menuScreenPaint) Draw() {
 		headerTextW = 40
 	}
 	footerTextY := sh - lay.M - lay.FooterBottomPad - int32(lay.FooterFS*0.95)
-	footerSepY := footerTextY - lay.FooterSepGap - lay.SepH
-	footerTop := footerSepY - lay.ListFooterGap
+	footerTop := footerTextY - lay.FooterSepGap - lay.ListFooterGap
 	bannerH := int32(0)
 	if st.Banner != "" {
 		bannerH += int32(len(wrapBannerLines(st.Banner, cols, 3)))*lay.BanStep + lay.BanStep
 	}
-	listY := headerY + lay.HeaderBlockH + bannerH
+	listY := headerY + lay.HeaderBlockH + bannerH + lay.HeaderListGap
 	listH := footerTop - listY
 	if listH < lay.RowH {
 		listH = lay.RowH
@@ -114,7 +113,7 @@ func (p *menuScreenPaint) Draw() {
 		lastVis = n - 1
 	}
 	p.Icons.Poll(*menu, p.MenuSource, lay, firstVis, lastVis)
-	p.Backdrop.Poll(p.MenuSource, menu.BackgroundImage)
+	p.Backdrop.Poll(p.MenuSource, menu.bgImageRef())
 
 	dt := menuFrameDT()
 	targetY := float32(listRowTop(listY, lay, st.Sel, st.ListScroll))
@@ -170,11 +169,6 @@ func (p *menuScreenPaint) Draw() {
 		drawRemoteQRPanel(headerRowY, scrollRightX, lay, p.QR, p.Remote.BaseURL())
 	}
 
-	sepY := headerY + lay.HeaderBlockH - lay.SepH - scaleU32(lay.S, 8)
-	sepH := max(lay.SepH, 1)
-	sepCorner := min(lay.CornerPx, sepH*2)
-	drawRectRoundedXYWH(lay.M, sepY, sw-2*lay.M, sepH, sepCorner, theme.Separator)
-
 	yBan := headerY + lay.HeaderBlockH
 	if st.Banner != "" {
 		for _, line := range wrapBannerLines(st.Banner, cols, 3) {
@@ -209,8 +203,7 @@ func (p *menuScreenPaint) Draw() {
 		idxY := rowY + (lay.RowH-int32(lay.IdxFS))/2
 		idxCol := theme.TextMuted
 		if i == st.Sel {
-			idxCol = theme.Active
-			idxCol.A = uint8(lerpF32(themeSelectedPulseAlphaMin(), 255, pulse))
+			idxCol = theme.Text
 		}
 		drawUIText(f, idx, idxX, idxY, lay.IdxFS, idxCol)
 
@@ -243,12 +236,7 @@ func (p *menuScreenPaint) Draw() {
 		if textBlockY < rowY {
 			textBlockY = rowY
 		}
-		titleCol := theme.Text
-		if i == st.Sel {
-			titleCol = theme.Active
-			titleCol.A = uint8(lerpF32(themeSelectedPulseAlphaMin(), 255, pulse))
-		}
-		drawUIText(itemTitleFont, itemTitle, rowTextX, textBlockY, lay.TitleFS, titleCol)
+		drawUIText(itemTitleFont, itemTitle, rowTextX, textBlockY, lay.TitleFS, theme.Text)
 		if sub != "" {
 			drawUIText(f, sub, rowTextX, textBlockY+int32(lay.TitleFS)+lay.TextGap, lay.SubtitleFS, theme.TextMuted)
 		}
@@ -257,12 +245,9 @@ func (p *menuScreenPaint) Draw() {
 
 	drawScrollBar(scrollTrackX, listY, listH, lay.ScrollBarW, st.ListScroll, maxScroll, theme.ScrollTrack, theme.ScrollThumb, lay.CornerPx)
 
-	footSepH := max(lay.SepH, 1)
-	footSepCorner := min(lay.CornerPx, footSepH*2)
-	drawRectRoundedXYWH(lay.M, footerSepY, sw-2*lay.M, footSepH, footSepCorner, theme.Separator)
+	drawMenuFooter(p, f, lay, theme, ui, footerTextY)
 
 	if p.SkipModals {
-		drawUIText(f, ui.MenuHelpline, lay.M, footerTextY, lay.FooterFS, theme.Footer)
 		return
 	}
 
@@ -294,9 +279,21 @@ func (p *menuScreenPaint) Draw() {
 			BodySize:      lay.BannerFS,
 			BodyColor:     rl.NewColor(255, 160, 120, 255),
 		}, modalDialogBox{MaxWidth: scaleU32(lay.S, 560)})
+	}
+}
+
+func drawMenuFooter(p *menuScreenPaint, f rl.Font, lay menuLayout, theme menuTheme, ui uiStrings, footerTextY int32) {
+	st := p.St
+	if p.SkipModals {
+		drawUIText(f, ui.MenuHelpline, lay.M, footerTextY, lay.FooterFS, theme.Footer)
+		return
+	}
+	switch st.Mode {
+	case menuUIModeQuitConfirm, menuUIModeErrorAlert:
+		return
 	default:
 		if st.digitPick.active() {
-			drawUIText(f, fmt.Sprintf(ui.DigitPickFmt, st.digitPick.buf), lay.M, footerTextY, lay.FooterFS, theme.Active)
+			drawUIText(f, fmt.Sprintf(ui.DigitPickFmt, st.digitPick.buf), lay.M, footerTextY, lay.FooterFS, theme.Text)
 		} else {
 			drawUIText(f, ui.MenuHelpline, lay.M, footerTextY, lay.FooterFS, theme.Footer)
 		}
