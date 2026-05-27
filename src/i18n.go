@@ -18,6 +18,18 @@ type uiStrings struct {
 	ItemCountFmt           string `json:"item_count_fmt"`
 	AlertTitle             string `json:"alert_title"`
 	AlertDismiss           string `json:"alert_dismiss"`
+	MonthGen01             string `json:"month_gen_01"`
+	MonthGen02             string `json:"month_gen_02"`
+	MonthGen03             string `json:"month_gen_03"`
+	MonthGen04             string `json:"month_gen_04"`
+	MonthGen05             string `json:"month_gen_05"`
+	MonthGen06             string `json:"month_gen_06"`
+	MonthGen07             string `json:"month_gen_07"`
+	MonthGen08             string `json:"month_gen_08"`
+	MonthGen09             string `json:"month_gen_09"`
+	MonthGen10             string `json:"month_gen_10"`
+	MonthGen11             string `json:"month_gen_11"`
+	MonthGen12             string `json:"month_gen_12"`
 	RunnerMissing          string `json:"runner_missing"`
 	RunnerFailedTitle      string `json:"runner_failed_title"`
 	RunnerFailedGeneric    string `json:"runner_failed_generic"`
@@ -250,6 +262,18 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		ItemCountFmt:           pickString(over.ItemCountFmt, base.ItemCountFmt),
 		AlertTitle:             pickString(over.AlertTitle, base.AlertTitle),
 		AlertDismiss:           pickString(over.AlertDismiss, base.AlertDismiss),
+		MonthGen01:             pickString(over.MonthGen01, base.MonthGen01),
+		MonthGen02:             pickString(over.MonthGen02, base.MonthGen02),
+		MonthGen03:             pickString(over.MonthGen03, base.MonthGen03),
+		MonthGen04:             pickString(over.MonthGen04, base.MonthGen04),
+		MonthGen05:             pickString(over.MonthGen05, base.MonthGen05),
+		MonthGen06:             pickString(over.MonthGen06, base.MonthGen06),
+		MonthGen07:             pickString(over.MonthGen07, base.MonthGen07),
+		MonthGen08:             pickString(over.MonthGen08, base.MonthGen08),
+		MonthGen09:             pickString(over.MonthGen09, base.MonthGen09),
+		MonthGen10:             pickString(over.MonthGen10, base.MonthGen10),
+		MonthGen11:             pickString(over.MonthGen11, base.MonthGen11),
+		MonthGen12:             pickString(over.MonthGen12, base.MonthGen12),
 		RunnerMissing:          pickString(over.RunnerMissing, base.RunnerMissing),
 		RunnerFailedTitle:      pickString(over.RunnerFailedTitle, base.RunnerFailedTitle),
 		RunnerFailedGeneric:    pickString(over.RunnerFailedGeneric, base.RunnerFailedGeneric),

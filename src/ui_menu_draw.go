@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"launcher-test/src/remoteserver"
@@ -58,17 +59,30 @@ func (p *menuScreenPaint) Draw() {
 	}
 
 	headerY := lay.M
-	remoteReserve := int32(0)
-	if p.Remote != nil {
-		remoteReserve, _ = remoteQRPanelSize(lay)
-		if remoteReserve > sw/4 {
-			remoteReserve = sw / 4
-		}
-	}
 	listX := lay.M
 	listW := sw - 2*lay.M - lay.ScrollBarW - lay.ScrollPad
 	scrollTrackX := listX + listW + lay.ScrollPad
 	scrollRightX := scrollTrackX + lay.ScrollBarW
+	// Match the standard horizontal gap between icon and text columns.
+	headerGap := lay.ColGap
+	qrSize := lay.ThumbSize
+	qrVisible := menuHeaderQRVisible(p.Remote, p.QR, lay)
+	rightInset := int32(0)
+	clockRight := scrollRightX
+	if qrVisible {
+		rightInset += qrSize + headerGap
+		clockRight = scrollRightX - qrSize - headerGap
+	}
+	dateLine, timeLine := headerClockFormat(primaryLangFromEnv(), ui, time.Now())
+	clockTimeFS := scaleF32(lay.S, 19)
+	if clockTimeFS < lay.SubtitleFS {
+		clockTimeFS = lay.SubtitleFS
+	}
+	clockW := measureUITextWidth(f, dateLine, lay.SubtitleFS)
+	if w := measureUITextWidth(f, timeLine, clockTimeFS); w > clockW {
+		clockW = w
+	}
+	rightInset += int32(clockW) + headerGap
 	thumbX := listX + lay.IdxW + lay.ColGap
 	maxThumbW := lay.ThumbSize
 	for _, it := range items {
@@ -82,7 +96,7 @@ func (p *menuScreenPaint) Draw() {
 	if textW < 40 {
 		textW = 40
 	}
-	headerTextW := textW - remoteReserve
+	headerTextW := textW - rightInset
 	if headerTextW < 40 {
 		headerTextW = 40
 	}
@@ -164,8 +178,9 @@ func (p *menuScreenPaint) Draw() {
 	}
 	drawUIText(titleFont, titleText, textX, headerTextY, lay.TitleFS, theme.Text)
 	drawUIText(f, countLine, textX, headerTextY+int32(lay.TitleFS)+lay.TextGap, lay.SubtitleFS, theme.TextMuted)
+	drawMenuHeaderClock(f, clockRight, headerRowY, lay, dateLine, timeLine, clockTimeFS, theme.Text, theme.TextMuted)
 
-	if p.Remote != nil && p.QR != nil {
+	if qrVisible {
 		drawRemoteQRPanel(headerRowY, scrollRightX, lay, p.QR, p.Remote.BaseURL())
 	}
 
@@ -298,6 +313,31 @@ func drawMenuFooter(p *menuScreenPaint, f rl.Font, lay menuLayout, theme menuThe
 			drawUIText(f, ui.MenuHelpline, lay.M, footerTextY, lay.FooterFS, theme.Footer)
 		}
 	}
+}
+
+func menuHeaderQRVisible(remote *remoteserver.Server, q *qrPanel, lay menuLayout) bool {
+	if remote == nil || q == nil {
+		return false
+	}
+	pageURL := strings.TrimSpace(remote.BaseURL())
+	if pageURL == "" {
+		return false
+	}
+	q.ensure(pageURL, int(lay.ThumbSize*2))
+	return q.ok
+}
+
+func drawMenuHeaderClock(font rl.Font, alignRight, headerRowY int32, lay menuLayout, dateLine, timeLine string, timeFS float32, timeCol, dateCol rl.Color) {
+	dateFS := lay.SubtitleFS
+	dateW := measureUITextWidth(font, dateLine, dateFS)
+	timeW := measureUITextWidth(font, timeLine, timeFS)
+	blockH := int32(dateFS) + lay.TextGap + int32(timeFS)
+	baseY := headerRowY + (lay.RowH-blockH)/2
+	if baseY < headerRowY {
+		baseY = headerRowY
+	}
+	drawUIText(font, dateLine, alignRight-int32(dateW), baseY, dateFS, dateCol)
+	drawUIText(font, timeLine, alignRight-int32(timeW), baseY+int32(dateFS)+lay.TextGap, timeFS, timeCol)
 }
 
 func (p *menuScreenPaint) drawEmptyShell() {

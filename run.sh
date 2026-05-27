@@ -49,7 +49,7 @@ export LAUNCHER_UI_SOFT_OPACITY="${LAUNCHER_UI_SOFT_OPACITY:-0.75}"
 # Windowed mode for dev (default: fullscreen). Example: LAUNCHER_WINDOWED=1 ./run.sh
 # Optional size: LAUNCHER_WINDOW_W=1280 LAUNCHER_WINDOW_H=720
 export LAUNCHER_WINDOWED="${LAUNCHER_WINDOWED:-0}"
-# export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
+export LAUNCHER_LANG="${LAUNCHER_LANG:-uk}"
 export LAUNCHER_LANGS_DIR="${LAUNCHER_LANGS_DIR:-$ROOT/langs}"
 # Raylib + launcher logs: none | error | warn | info (default) | debug | trace | all
 export LAUNCHER_LOG_LEVEL="${LAUNCHER_LOG_LEVEL:-warn}"
