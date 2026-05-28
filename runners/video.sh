@@ -110,6 +110,10 @@ feedback_enabled() {
   [[ "${MPV_LAUNCHER_FEEDBACK:-}" != "0" ]]
 }
 
+debug_enabled() {
+  [[ "${MPV_LAUNCHER_DEBUG:-}" == "1" ]]
+}
+
 video_resume_enabled() {
   local v="${MPV_LAUNCHER_RESUME:-1}"
   [[ "$v" != "0" && "$v" != "false" && "$v" != "no" ]]
@@ -129,6 +133,33 @@ watch_later_directory() {
     return
   fi
   echo "${TMPDIR:-/tmp}/launcher/watch-later"
+}
+
+launcher_root() {
+  cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd
+}
+
+modernx_enabled() {
+  local v="${MPV_LAUNCHER_MODERNX:-1}"
+  [[ "$v" != "0" && "$v" != "false" && "$v" != "no" ]]
+}
+
+launcher_mpv_config_dir() {
+  local root dir
+  root="$(launcher_root)"
+  if [[ -n "${MPV_LAUNCHER_CONFIG_DIR:-}" ]]; then
+    echo "${MPV_LAUNCHER_CONFIG_DIR}"
+    return 0
+  fi
+  dir="$root/misc/mpv"
+  echo "$dir"
+  return 0
+}
+
+modernx_script_path() {
+  local root
+  root="$(launcher_root)"
+  echo "$root/misc/ModernX/modernx.lua"
 }
 
 # Buffering / format defaults for --ytdl (YouTube). Skipped when MPV_EXTRA_ARGS or
@@ -201,6 +232,23 @@ if needs_ytdl_url "$URL" && [[ -z "${MPV_LAUNCHER_LOAD_TIMEOUT_SEC:-}" ]]; then
 fi
 ARGS=(--fullscreen --keep-open=no)
 
+if modernx_enabled; then
+  # Force launcher mpv config by default so user/global mpv.conf doesn't shadow it.
+  # Override: MPV_LAUNCHER_CONFIG_DIR=/path/to/mpv-config
+  ARGS+=(--config-dir="$(launcher_mpv_config_dir)")
+
+  # Ensure we don't get "two OSCs" (builtin osc + ModernX, or other scripts).
+  # We'll explicitly load ModernX only.
+  ARGS+=(--load-scripts=no --osc=no)
+
+  # Also force-load ModernX explicitly. This avoids relying on mpv auto-loading
+  # scripts from config-dir/scripts and makes "no UI change" impossible to miss.
+  mx="$(modernx_script_path)"
+  if [[ -f "$mx" ]]; then
+    ARGS+=(--script="$mx")
+  fi
+fi
+
 if [[ "${MPV_LAUNCHER_NO_IMMEDIATE_WINDOW:-}" != "1" ]]; then
   ARGS+=(--force-window=immediate)
 fi
@@ -262,16 +310,10 @@ if [[ "$(uname -s)" != "MINGW"* && "$(uname -s)" != "MSYS"* && "$(uname -s)" != 
   fi
 fi
 
-INPUT_CONF=""
 cleanup() {
-  [[ -n "${INPUT_CONF:-}" && -f "$INPUT_CONF" ]] && rm -f "$INPUT_CONF"
   [[ -n "${IPC_SOCK:-}" && -e "$IPC_SOCK" ]] && rm -f "$IPC_SOCK"
 }
 trap cleanup EXIT
-
-INPUT_CONF="$(launcher_mktemp .conf)"
-printf '%s\n' 'ESC quit' >"$INPUT_CONF"
-ARGS+=(--input-conf="$INPUT_CONF")
 
 if video_resume_enabled; then
   wl_dir="$(watch_later_directory)"
@@ -284,6 +326,12 @@ if video_resume_enabled; then
 fi
 
 ARGS+=("$URL")
+
+# Debug: print final mpv argv so it's undeniable what we run.
+if debug_enabled; then
+  echo "LAUNCHER_STATUS: mpv argv:" >&2
+  echo "LAUNCHER_STATUS: mpv ${ARGS[*]}" >&2
+fi
 
 # --- optional startup OSD (Playing…) via IPC ---
 STARTUP_OSD=""
