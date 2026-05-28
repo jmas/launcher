@@ -31,6 +31,51 @@ launcher_status() {
   echo "LAUNCHER_STATUS: $*" >&2
 }
 
+# Read a localized string from langs/*.json when possible.
+lang_string() {
+  local key="$1" fallback="$2"
+  if [[ -n "${LAUNCHER_LANGS_DIR:-}" ]] && command -v python3 >/dev/null 2>&1; then
+    local lang langfile
+    lang="$(echo "${LAUNCHER_LANG:-en}" | tr '[:upper:]' '[:lower:]')"
+    [[ "$lang" == ua ]] && lang=uk
+    langfile="${LAUNCHER_LANGS_DIR}/${lang}.json"
+    if [[ -f "$langfile" ]]; then
+      # Don't let translation lookup crash the runner under set -e.
+      local out=""
+      out="$(
+        python3 - "$langfile" "$key" "$fallback" 2>/dev/null <<'PY' || true
+import json, sys
+path, key, fallback = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding="utf-8") as f:
+    d = json.load(f)
+v = d.get(key)
+if not isinstance(v, str) or not v.strip():
+    v = fallback
+print(v)
+PY
+      )"
+      if [[ -n "${out:-}" ]]; then
+        echo "$out"
+        return 0
+      fi
+    fi
+  fi
+  echo "$fallback"
+}
+
+# Ensure any unexpected bash failure is shown to the user as an ERROR line.
+# Note: the launcher only shows this after the emulator exits (the runner must finish first).
+trap '
+  rc=$?
+  cmd="${BASH_COMMAND:-}"
+  msg="$(lang_string "runner_nes_failed" "NES runner failed")"
+  if [[ -n "$cmd" ]]; then
+    fail "${msg} (rc=${rc}, line ${LINENO}): ${cmd}"
+  else
+    fail "${msg} (rc=${rc}, line ${LINENO})."
+  fi
+' ERR
+
 # BSD/macOS mktemp only substitutes trailing XXXXXX (not *.suffix in the template).
 launcher_mktemp() {
   local suffix="${1:-}" base path
@@ -162,10 +207,19 @@ fceumm_region_end() {
 }
 
 cleanup() {
+  # Cleanup must never trigger the ERR trap; many checks are expected to be false.
+  trap - ERR
+  set +e
   fceumm_region_end
-  [[ -n "${INPUT_CFG:-}" && -f "$INPUT_CFG" ]] && rm -f "$INPUT_CFG"
-  [[ -n "$TEMP_ROM" && -f "$TEMP_ROM" ]] && rm -f "$TEMP_ROM"
-  [[ -n "$TEMP_DESC" && -f "$TEMP_DESC" ]] && rm -f "$TEMP_DESC"
+  if [[ -n "${INPUT_CFG:-}" && -f "$INPUT_CFG" ]]; then
+    rm -f "$INPUT_CFG"
+  fi
+  if [[ -n "${TEMP_ROM:-}" && -f "$TEMP_ROM" ]]; then
+    rm -f "$TEMP_ROM"
+  fi
+  if [[ -n "${TEMP_DESC:-}" && -f "$TEMP_DESC" ]]; then
+    rm -f "$TEMP_DESC"
+  fi
 }
 trap cleanup EXIT
 
@@ -490,9 +544,24 @@ if [[ -n "${TITLE:-}" ]]; then
   echo "nes_game: $TITLE" >&2
 fi
 
-launcher_status hide
 emu_code=0
-run_emulator "$(pick_emulator)" || emu_code=$?
+emu="$(pick_emulator)"
+case "$emu" in
+  retroarch) launcher_status "$(lang_string "runner_nes_starting_retroarch" "Starting RetroArch…")" ;;
+  fceux) launcher_status "$(lang_string "runner_nes_starting_emulator" "Starting emulator…")" ;;
+  *) launcher_status "$(lang_string "runner_nes_starting_game" "Starting game…")" ;;
+esac
+launcher_status hide
+# Avoid ERR trap on normal quit codes; we classify exit codes ourselves below.
+old_err_trap="$(trap -p ERR || true)"
+trap - ERR
+set +e
+run_emulator "$emu"
+emu_code=$?
+set -e
+if [[ -n "${old_err_trap:-}" ]]; then
+  eval "$old_err_trap"
+fi
 if [[ "$emu_code" -eq 0 ]]; then
   exit 0
 fi

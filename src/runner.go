@@ -82,6 +82,23 @@ func runnerTimeoutSec() time.Duration {
 	return time.Duration(n) * time.Second
 }
 
+// runnerNoStatusHideDelay controls how long we keep the "Opening…" UI visible for
+// runners that don't emit LAUNCHER_STATUS lines.
+func runnerNoStatusHideDelay() time.Duration {
+	v := strings.TrimSpace(os.Getenv("LAUNCHER_RUNNER_NO_STATUS_HIDE_DELAY_MS"))
+	if v == "" {
+		return 800 * time.Millisecond
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return 800 * time.Millisecond
+	}
+	if n <= 0 {
+		return 0
+	}
+	return time.Duration(n) * time.Millisecond
+}
+
 // runRunner executes runners/<type>.sh. Runners may emit LAUNCHER_STATUS: … / LAUNCHER_STATUS: hide on stderr.
 func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (stderrTail string, err error) {
 	script, err := runnerScriptPath(runnerType)
@@ -109,18 +126,23 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 		for sc.Scan() {
 			lineCh <- sc.Text()
 		}
+		_ = sc.Err() // ignore; runner stderr is best-effort
 		_ = stderrR.Close()
 		close(lineCh)
 	}()
 
 	if err := cmd.Start(); err != nil {
-		_ = stderrW.Close()
 		return tail.String(), fmt.Errorf("start runner: %w", err)
 	}
-	_ = stderrW.Close()
 
 	hidden := false
 	status := ""
+	if hooks.statusUI != nil {
+		status = hooks.statusUI.ui.RunnerStarting
+		if strings.TrimSpace(status) == "" {
+			status = "Opening…"
+		}
+	}
 	var hidePending atomic.Bool
 	hideOnce := func() {
 		if hidden {
@@ -144,7 +166,11 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 	var usesStatusProtocol atomic.Bool
 	if hooks.statusUI != nil {
 		go func() {
-			time.Sleep(500 * time.Millisecond)
+			delay := runnerNoStatusHideDelay()
+			if delay <= 0 {
+				return
+			}
+			time.Sleep(delay)
 			if !usesStatusProtocol.Load() {
 				requestHide()
 			}
@@ -152,7 +178,12 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 	}
 
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() {
+		err := cmd.Wait()
+		// Close the status pipe so the scanner goroutine can exit cleanly.
+		_ = stderrW.Close()
+		done <- err
+	}()
 
 	var stoppedByUser atomic.Bool
 	if hooks.stopCh != nil {
@@ -165,6 +196,7 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 
 	poll := time.NewTicker(time.Second / time.Duration(menuTargetFPS()))
 	defer poll.Stop()
+	var spin float32
 
 	runnerDoneErr := func(err error) error {
 		if stoppedByUser.Load() {
@@ -186,7 +218,8 @@ func runRunner(runnerType, localDescriptorPath string, hooks runnerExecHooks) (s
 				applyPendingHide()
 				rl.PollInputEvents()
 				if hooks.statusUI != nil && !hidden && status != "" {
-					hooks.statusUI.draw(status)
+					spin += menuFrameDT() * 5.5
+					hooks.statusUI.drawSpinner(status, spin)
 				}
 			case <-timer:
 				killRunnerCommand(cmd)

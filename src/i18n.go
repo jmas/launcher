@@ -30,6 +30,7 @@ type uiStrings struct {
 	MonthGen10             string `json:"month_gen_10"`
 	MonthGen11             string `json:"month_gen_11"`
 	MonthGen12             string `json:"month_gen_12"`
+	RunnerStarting         string `json:"runner_starting"`
 	RunnerMissing          string `json:"runner_missing"`
 	RunnerFailedTitle      string `json:"runner_failed_title"`
 	RunnerFailedGeneric    string `json:"runner_failed_generic"`
@@ -191,6 +192,9 @@ func finalizeUIStrings(s *uiStrings) {
 	if strings.TrimSpace(s.ItemCountFmt) == "" {
 		s.ItemCountFmt = "%d / %d"
 	}
+	if strings.TrimSpace(s.RunnerStarting) == "" {
+		s.RunnerStarting = "Opening…"
+	}
 	if strings.TrimSpace(s.RunnerFailedTitle) == "" {
 		s.RunnerFailedTitle = "Something went wrong"
 	}
@@ -274,6 +278,7 @@ func mergeUIStrings(base, over uiStrings) uiStrings {
 		MonthGen10:             pickString(over.MonthGen10, base.MonthGen10),
 		MonthGen11:             pickString(over.MonthGen11, base.MonthGen11),
 		MonthGen12:             pickString(over.MonthGen12, base.MonthGen12),
+		RunnerStarting:         pickString(over.RunnerStarting, base.RunnerStarting),
 		RunnerMissing:          pickString(over.RunnerMissing, base.RunnerMissing),
 		RunnerFailedTitle:      pickString(over.RunnerFailedTitle, base.RunnerFailedTitle),
 		RunnerFailedGeneric:    pickString(over.RunnerFailedGeneric, base.RunnerFailedGeneric),

@@ -13,6 +13,55 @@ fail() {
   exit 1
 }
 
+# Status for the launcher UI (parsed from stderr).
+launcher_status() {
+  echo "LAUNCHER_STATUS: $*" >&2
+}
+
+# Read a localized string from langs/*.json when possible.
+lang_string() {
+  local key="$1" fallback="$2"
+  if [[ -n "${LAUNCHER_LANGS_DIR:-}" ]] && command -v python3 >/dev/null 2>&1; then
+    local lang langfile
+    lang="$(echo "${LAUNCHER_LANG:-en}" | tr '[:upper:]' '[:lower:]')"
+    [[ "$lang" == ua ]] && lang=uk
+    langfile="${LAUNCHER_LANGS_DIR}/${lang}.json"
+    if [[ -f "$langfile" ]]; then
+      # Don't let translation lookup crash the runner under set -e.
+      local out=""
+      out="$(
+        python3 - "$langfile" "$key" "$fallback" 2>/dev/null <<'PY' || true
+import json, sys
+path, key, fallback = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding="utf-8") as f:
+    d = json.load(f)
+v = d.get(key)
+if not isinstance(v, str) or not v.strip():
+    v = fallback
+print(v)
+PY
+      )"
+      if [[ -n "${out:-}" ]]; then
+        echo "$out"
+        return 0
+      fi
+    fi
+  fi
+  echo "$fallback"
+}
+
+# Ensure any unexpected bash failure is shown to the user as an ERROR line.
+trap '
+  rc=$?
+  cmd="${BASH_COMMAND:-}"
+  msg="$(lang_string "runner_video_failed" "Video runner failed")"
+  if [[ -n "$cmd" ]]; then
+    fail "${msg} (rc=${rc}, line ${LINENO}): ${cmd}"
+  else
+    fail "${msg} (rc=${rc}, line ${LINENO})."
+  fi
+' ERR
+
 # BSD/macOS mktemp only substitutes trailing XXXXXX (not *.suffix in the template).
 launcher_mktemp() {
   local suffix="${1:-}" base path
@@ -31,6 +80,8 @@ DESC="${1:?usage: video.sh <descriptor.json>}"
 if ! command -v mpv >/dev/null 2>&1; then
   fail "mpv is not installed. Run scripts/install-video.sh or scripts/install-all.sh."
 fi
+
+launcher_status "$(lang_string "runner_video_starting" "Starting video…")"
 
 json_field() {
   local file="$1" key="$2"
@@ -357,6 +408,9 @@ fi
 
 mpv "${ARGS[@]}" </dev/null &
 MPV_PID=$!
+
+# mpv window should appear quickly (force-window=immediate). Hide launcher once started.
+launcher_status hide
 
 if [[ -n "$STARTUP_OSD" && -n "$IPC_SOCK" ]] && command -v python3 >/dev/null 2>&1; then
   python3 - "$IPC_SOCK" "$STARTUP_OSD" "$SEC" <<'PY' &

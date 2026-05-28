@@ -20,6 +20,10 @@ func (u *runnerStatusUI) draw(message string) {
 	u.drawProgress(message, -1, false, 0)
 }
 
+func (u *runnerStatusUI) drawSpinner(message string, spinPhase float32) {
+	u.drawProgress(message, -1, false, spinPhase)
+}
+
 // drawProgress shows a modal status; percent 0–100 draws a bar, -1 shows a spinner (phase in radians).
 func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bool, spinPhase float32) {
 	if u == nil || strings.TrimSpace(message) == "" {
@@ -57,7 +61,10 @@ func (u *runnerStatusUI) drawProgress(message string, percent int, showCancel bo
 	if percent < 0 {
 		spinR := float32(scaleU32(lay.S, 22))
 		cx := sw / 2
-		cy := (sh-boxH)/2 + boxH - scaleU32(lay.S, 36)
+		// Keep a consistent bottom padding so the spinner doesn't hug the border at larger UI scales.
+		boxY := (sh - boxH) / 2
+		padBottom := scaleU32(lay.S, 26)
+		cy := boxY + boxH - padBottom - int32(spinR)
 		drawIndeterminateSpinner(cx, cy, spinR, spinPhase, theme.Text)
 	}
 
