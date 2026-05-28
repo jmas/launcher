@@ -30,6 +30,8 @@
   "runner_starting": "Відкриваємо…",
   "runner_video_starting": "Запускаємо відео…",
   "runner_video_failed": "Помилка запуску відео",
+  "runner_audio_starting": "Запускаємо аудіо…",
+  "runner_audio_failed": "Помилка запуску аудіо",
   "runner_nes_starting_retroarch": "Запускаємо RetroArch…",
   "runner_nes_starting_emulator": "Запускаємо емулятор…",
   "runner_nes_starting_game": "Запускаємо гру…",

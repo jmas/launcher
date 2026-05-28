@@ -105,6 +105,19 @@
 }
 ```
 
+Приклад аудіо (плейлист):
+
+```json
+{
+  "type": "audio",
+  "title": "My playlist",
+  "items": [
+    { "title": "Local file", "url": "music/track-01.mp3" },
+    { "title": "Remote file", "url": "https://example.com/track-02.ogg" }
+  ]
+}
+```
+
 Приклад гри (ROM поруч із JSON):
 
 ```json

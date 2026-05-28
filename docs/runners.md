@@ -52,6 +52,7 @@ LAUNCHER_STATUS: hide
 | Скрипт | `type` у JSON | Зовнішня програма |
 |--------|----------------|-------------------|
 | `video.sh` | `video` | mpv (+ yt-dlp для YouTube) |
+| `audio.sh` | `audio` | mpv (playlist/OSC) |
 | `nes_game.sh` | `nes_game` | RetroArch (fceumm) або fceux |
 
 Демо-контент у `content/` розрахований на ці типи. Для YouTube потрібен окремо встановлений yt-dlp (`scripts/install-video.sh`).

@@ -121,6 +121,74 @@ func patchDescriptorRelativeURLs(source string, raw []byte) ([]byte, error) {
 		doc[key] = b
 		changed = true
 	}
+
+	// Support playlist-style descriptors: { "items": [ "a.mp3", {"url":"b.mp3","title":"…"}, ... ] }
+	// by resolving relative URLs against the descriptor source URL/path, same as single "url".
+	if rawItems, ok := doc["items"]; ok && len(rawItems) > 0 {
+		var arr []json.RawMessage
+		if err := json.Unmarshal(rawItems, &arr); err == nil && len(arr) > 0 {
+			for i, el := range arr {
+				// items[] can be a string URL...
+				var s string
+				if err := json.Unmarshal(el, &s); err == nil {
+					s = strings.TrimSpace(s)
+					if s == "" {
+						continue
+					}
+					resolved := resolveMenuSource(source, s)
+					if resolved == s {
+						continue
+					}
+					b, err := json.Marshal(resolved)
+					if err != nil {
+						return nil, err
+					}
+					arr[i] = b
+					changed = true
+					continue
+				}
+				// ...or an object with "url".
+				var m map[string]json.RawMessage
+				if err := json.Unmarshal(el, &m); err != nil {
+					continue
+				}
+				rawURL, ok := m["url"]
+				if !ok || len(rawURL) == 0 {
+					continue
+				}
+				var u string
+				if err := json.Unmarshal(rawURL, &u); err != nil {
+					continue
+				}
+				u = strings.TrimSpace(u)
+				if u == "" {
+					continue
+				}
+				resolved := resolveMenuSource(source, u)
+				if resolved == u {
+					continue
+				}
+				b, err := json.Marshal(resolved)
+				if err != nil {
+					return nil, err
+				}
+				m["url"] = b
+				enc, err := json.Marshal(m)
+				if err != nil {
+					return nil, err
+				}
+				arr[i] = enc
+				changed = true
+			}
+			if changed {
+				enc, err := json.Marshal(arr)
+				if err != nil {
+					return nil, err
+				}
+				doc["items"] = enc
+			}
+		}
+	}
 	if !changed {
 		return raw, nil
 	}
