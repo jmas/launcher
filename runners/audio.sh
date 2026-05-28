@@ -152,6 +152,12 @@ modernx_script_path() {
   echo "$root/misc/ModernX/modernx.lua"
 }
 
+launcher_audio_playlist_script_path() {
+  local root
+  root="$(launcher_root)"
+  echo "$root/misc/mpv/scripts/launcher_audio_playlist.lua"
+}
+
 playlist_overlay_enabled() {
   [[ "${MPV_LAUNCHER_PLAYLIST_OVERLAY:-1}" != "0" ]]
 }
@@ -261,6 +267,12 @@ if modernx_enabled; then
   if [[ -f "$mx" ]]; then
     ARGS+=(--script="$mx")
   fi
+  if playlist_overlay_enabled; then
+    pl="$(launcher_audio_playlist_script_path)"
+    if [[ -f "$pl" ]]; then
+      ARGS+=(--script="$pl")
+    fi
+  fi
   # Keep OSC visible for audio (playlist controls are on the OSC).
   # script-opts override misc/mpv/script-opts/osc.conf.
   ARGS+=(--script-opts=osc-visibility=always,osc-hidetimeout=-1,osc-showonpause=yes)
@@ -302,26 +314,6 @@ mpv "${ARGS[@]}" </dev/null &
 MPV_PID=$!
 
 launcher_status hide
-
-# Show a long-lived playlist overlay (ModernX script message) so the user immediately sees the queue.
-if playlist_overlay_enabled && [[ -n "$IPC_SOCK" ]] && command -v python3 >/dev/null 2>&1; then
-  python3 - "$IPC_SOCK" <<'PY' &
-import json, socket, time, sys
-sock_path = sys.argv[1]
-dur = "3600"  # seconds; ModernX treats it as duration parameter
-for _ in range(80):
-    try:
-        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        s.settimeout(0.15)
-        s.connect(sock_path)
-        req = json.dumps({"request_id": 3, "command": ["script-message", "osc-playlist", dur]}) + "\n"
-        s.sendall(req.encode())
-        s.close()
-        break
-    except OSError:
-        time.sleep(0.08)
-PY
-fi
 
 wait_code=0
 if ! wait "$MPV_PID"; then
