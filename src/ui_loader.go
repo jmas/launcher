@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -208,19 +209,30 @@ func drawSoftLoadingOverlay(theme menuTheme, fonts *menuUIFonts, ui uiStrings, m
 	}
 }
 
-// drawIndeterminateSpinner — дуга, що обертається (phase у радіанах).
+// drawIndeterminateSpinner — класичний "loader" з хвостом (phase у радіанах).
 func drawIndeterminateSpinner(cx, cy int32, radius float32, phase float32, color rl.Color) {
-	const segments = 40
-	const sweep float32 = 250
-	startDeg := phase * 57.2957795 // rad → deg
-	inner := radius * 0.58
-	if inner < 2 {
-		inner = 2
+	const n = 12
+	inner := radius * 0.42
+	outer := radius * 0.92
+	thick := radius * 0.16
+	if thick < 2 {
+		thick = 2
 	}
-	rl.DrawRing(
-		rl.NewVector2(float32(cx), float32(cy)),
-		inner, radius,
-		startDeg, startDeg+sweep,
-		segments, color,
-	)
+
+	c := rl.NewVector2(float32(cx), float32(cy))
+	for i := 0; i < n; i++ {
+		t := float32(i) / float32(n-1) // 0 (head) .. 1 (tail)
+		fade := (1 - t)
+		fade = fade * fade
+
+		col := color
+		col.A = uint8(float32(color.A) * fade)
+
+		ang := phase - t*2*math.Pi
+		sa, ca := float32(math.Sin(float64(ang))), float32(math.Cos(float64(ang)))
+
+		p0 := rl.NewVector2(c.X+ca*inner, c.Y+sa*inner)
+		p1 := rl.NewVector2(c.X+ca*outer, c.Y+sa*outer)
+		rl.DrawLineEx(p0, p1, thick, col)
+	}
 }
