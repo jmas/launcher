@@ -54,6 +54,7 @@ func runSetupMode() {
 		title = "Setup"
 	}
 	initLauncherWindow(title)
+	initLauncherAudio()
 
 	var uiFonts menuUIFonts
 	sw, sh := screenSize()
@@ -84,6 +85,7 @@ func runSetupMode() {
 		if remoteSrv != nil {
 			_ = remoteSrv.Stop()
 		}
+		closeLauncherAudio()
 		rl.CloseWindow()
 	}()
 
@@ -127,9 +129,11 @@ func runSetupMode() {
 
 		if phase == setupPhaseLang && len(langChoices) > 0 {
 			if sel, ok := pollSetupLangKey(langSel, len(langChoices)); ok {
+				playUIPopSound()
 				langSel = sel
 			}
-			if menuConfirmKeyDown() {
+			if menuConfirmKeyPressed() {
+				playUIPopSound()
 				choice := langChoices[langSel].Code
 				if err := writeLangConfig(choice); err != nil {
 					log.Printf("launcher:setup: lang: %v", err)
@@ -166,10 +170,10 @@ func pollSetupLangKey(sel, count int) (newSel int, ok bool) {
 			return d - 1, true
 		}
 	}
-	if menuUpKeyDown() {
+	if keyPressedOrRepeat(rl.KeyUp) || keyPressedOrRepeat(rl.KeyKp8) {
 		return (sel - 1 + count) % count, true
 	}
-	if menuDownKeyDown() {
+	if keyPressedOrRepeat(rl.KeyDown) || keyPressedOrRepeat(rl.KeyKp2) {
 		return (sel + 1) % count, true
 	}
 	return sel, false

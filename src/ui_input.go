@@ -135,6 +135,10 @@ func menuConfirmKeyDown() bool {
 	return rl.IsKeyDown(rl.KeyEnter) || rl.IsKeyDown(rl.KeyKpEnter) || rl.IsKeyDown(rl.KeyRight)
 }
 
+func menuConfirmKeyPressed() bool {
+	return rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter) || rl.IsKeyPressed(rl.KeyRight)
+}
+
 func menuUpKeyDown() bool {
 	return rl.IsKeyDown(rl.KeyUp) || rl.IsKeyDown(rl.KeyKp8)
 }

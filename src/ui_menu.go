@@ -105,6 +105,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 
 		if st.listInputEnabled() {
 			if digit, ok := pollDigitKeyPressed(); ok {
+				playUIPopSound()
 				st.digitPick.pushDigit(digit, n)
 				st.Banner = ""
 			}
@@ -117,6 +118,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 
 		if st.Mode == menuUIModeBrowse && !st.actionKeysLatch {
 			if menuRefreshChordJustPressed(&st.refreshChordHeld) {
+				playUIPopSound()
 				st.digitPick.reset()
 				st.latchActionKeysUntilRelease()
 				return menuActionRefresh, ""
@@ -124,6 +126,9 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 		}
 		if !st.actionKeysLatch {
 			in := pollMenuInput(st.listInputEnabled())
+			if in.Kind != menuInputNone {
+				playUIPopSound()
+			}
 			if act, nav, ret := dispatchMenuInput(st, in, st.Mode, canNavBack, items, n, ui); ret {
 				switch act {
 				case menuActionQuit:
@@ -142,10 +147,12 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 				st.ListScroll -= int32(wheel.Y * float32(lay.RowStride) * 2)
 			}
 			if rl.IsKeyPressed(rl.KeyPageUp) {
+				playUIPopSound()
 				st.digitPick.reset()
 				st.ListScroll -= scrollStep
 			}
 			if rl.IsKeyPressed(rl.KeyPageDown) {
+				playUIPopSound()
 				st.digitPick.reset()
 				st.ListScroll += scrollStep
 			}

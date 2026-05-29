@@ -24,6 +24,7 @@ func (st *launcherState) openRunnerFailureAlert(a runnerFailureAlert) {
 	st.AlertBody = strings.TrimSpace(a.Message)
 	st.AlertDetails = strings.TrimSpace(a.Details)
 	st.Banner = ""
+	playUINotificationSound()
 	st.latchActionKeysUntilRelease()
 }
 

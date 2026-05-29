@@ -57,6 +57,7 @@ func runLauncher() {
 	applyLauncherLogLevel()
 	setLauncherConfigFlags()
 	initLauncherWindow(ui.WindowTitle)
+	initLauncherAudio()
 
 	var uiFonts menuUIFonts
 	var interRasterLoaded int32 = -1
@@ -114,6 +115,7 @@ func runLauncher() {
 		icons.unload()
 		backdrop.unload()
 		uiFonts.unload()
+		closeLauncherAudio()
 		rl.CloseWindow()
 	}()
 
@@ -268,10 +270,10 @@ type openLinkParams struct {
 // Returns true when the application should exit.
 func handleMenuOpenLink(p openLinkParams) (quit bool) {
 	var (
-		kind          string
-		child         menuConfig
-		docPath, src  string
-		err           error
+		kind         string
+		child        menuConfig
+		docPath, src string
+		err          error
 	)
 	loadErr := runWithLoadingUI(loadingUIParams{
 		menu: p.menu, backdrop: p.backdrop, fonts: p.uiFonts, ui: p.ui,

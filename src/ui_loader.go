@@ -60,6 +60,7 @@ func runWithLoadingUI(p loadingUIParams, initialMsg string, work func(ctx contex
 	for {
 		rl.PollInputEvents()
 		if rl.IsKeyPressed(rl.KeyEscape) {
+			playUIPopSound()
 			cancel()
 		}
 
