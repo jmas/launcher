@@ -104,13 +104,54 @@ PY
   fail "Cannot read the video file (install python3 or jq)."
 }
 
-TYPE="$(json_field "$DESC" type | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+# One JSON parse for type/url/title (faster than three separate python3 invocations).
+read_video_descriptor() {
+  local file="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$file" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    d = json.load(f)
+t = d.get("type", "")
+u = d.get("url", "")
+title = d.get("title", "")
+for v in (t, u, title):
+    if v is None:
+        v = ""
+    if not isinstance(v, str):
+        v = str(v)
+    print(v)
+PY
+    return 0
+  fi
+  if command -v jq >/dev/null 2>&1; then
+    jq -r '.type // "", .url // "", .title // ""' "$file"
+    return 0
+  fi
+  return 1
+}
+
+_desc_lines=0
+while IFS= read -r _line; do
+  case "$_desc_lines" in
+    0) TYPE="$_line" ;;
+    1) URL="$_line" ;;
+    2) TITLE="$_line" ;;
+  esac
+  _desc_lines=$((_desc_lines + 1))
+done < <(read_video_descriptor "$DESC" 2>/dev/null || true)
+unset _line
+if [[ "$_desc_lines" -lt 3 ]]; then
+  TYPE="$(json_field "$DESC" type)"
+  URL="$(json_field "$DESC" url)"
+  TITLE="$(json_field "$DESC" title)"
+fi
+unset _desc_lines
+TYPE="$(echo "$TYPE" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+URL="$(echo "$URL" | tr -d '[:space:]')"
 if [[ "$TYPE" != "video" ]]; then
   fail "This file is not a valid video descriptor."
 fi
-
-URL="$(json_field "$DESC" url | tr -d '[:space:]')"
-TITLE="$(json_field "$DESC" title)"
 if [[ -z "$URL" ]]; then
   fail "This video has no playback address (URL)."
 fi
@@ -159,6 +200,10 @@ load_watchdog_enabled() {
 
 feedback_enabled() {
   [[ "${MPV_LAUNCHER_FEEDBACK:-}" != "0" ]]
+}
+
+stats_overlay_enabled() {
+  [[ "${MPV_LAUNCHER_STATS_OVERLAY:-}" == "1" ]]
 }
 
 debug_enabled() {
@@ -213,8 +258,40 @@ modernx_script_path() {
   echo "$root/misc/ModernX/modernx.lua"
 }
 
-# Buffering / format defaults for --ytdl (YouTube). Skipped when MPV_EXTRA_ARGS or
-# MPV_NO_YOUTUBE_DEFAULTS=1. Conservative sizes so this works on SBCs too.
+# YouTube / --ytdl streaming defaults. Skipped when MPV_EXTRA_ARGS or MPV_NO_YOUTUBE_DEFAULTS=1.
+# MPV_LAUNCHER_YOUTUBE_MAX_HEIGHT (default 1080; use 720 on weak TVs).
+# MPV_LAUNCHER_YOUTUBE_PROGRESSIVE=1 — single-file stream (more stable, slightly lower quality).
+youtube_max_height() {
+  local v="${MPV_LAUNCHER_YOUTUBE_MAX_HEIGHT:-1080}"
+  if [[ ! "$v" =~ ^[0-9]+$ ]] || [[ "$v" -lt 360 ]]; then
+    v=1080
+  fi
+  if [[ "$v" -gt 2160 ]]; then
+    v=2160
+  fi
+  echo "$v"
+}
+
+youtube_ytdl_format() {
+  local max_h="$1"
+  if [[ "${MPV_LAUNCHER_YOUTUBE_PROGRESSIVE:-}" == "1" ]]; then
+    printf 'best[height<=%s]/best' "$max_h"
+    return 0
+  fi
+  # Prefer H.264 DASH (hwdec-friendly), then any DASH, then one progressive file.
+  printf 'bestvideo[height<=%s][vcodec^=avc1]+bestaudio/bestvideo[height<=%s]+bestaudio/best[height<=%s]/best' \
+    "$max_h" "$max_h" "$max_h"
+}
+
+buffer_cache_secs() {
+  local default_secs="$1"
+  local v="${MPV_LAUNCHER_BUFFER_CACHE_SECS:-$default_secs}"
+  if [[ ! "$v" =~ ^[0-9]+$ ]] || [[ "$v" -lt 1 ]]; then
+    v="$default_secs"
+  fi
+  echo "$v"
+}
+
 youtube_mpv_extra_args() {
   if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then
     return 1
@@ -222,12 +299,44 @@ youtube_mpv_extra_args() {
   if [[ "${MPV_NO_YOUTUBE_DEFAULTS:-}" == "1" || "${MPV_YOUTUBE_DEFAULTS:-}" == "0" ]]; then
     return 1
   fi
-  echo '--ytdl-format=bestvideo[height<=720]+bestaudio/best[height<=720]/best'
+  local max_h cache_secs
+  max_h="$(youtube_max_height)"
+  cache_secs="$(buffer_cache_secs 15)"
+  echo "--ytdl-format=$(youtube_ytdl_format "$max_h")"
+  ytdl_stream_buffer_args "$cache_secs"
+  ytdl_network_retry_args
+}
+
+# Lighter cache defaults for other --ytdl pages (not direct media URLs).
+ytdl_mpv_extra_args() {
+  if [[ -n "${MPV_EXTRA_ARGS:-}" ]]; then
+    return 1
+  fi
+  local cache_secs
+  cache_secs="$(buffer_cache_secs 10)"
+  ytdl_stream_buffer_args "$cache_secs"
+  ytdl_network_retry_args
+}
+
+ytdl_stream_buffer_args() {
+  local cache_secs="${1:-10}"
+  local readahead=10
+  if [[ "$cache_secs" =~ ^[0-9]+$ ]] && [[ "$cache_secs" -lt "$readahead" ]]; then
+    readahead="$cache_secs"
+  fi
   echo '--cache=yes'
-  echo '--cache-secs=20'
+  echo "--cache-secs=${cache_secs}"
   echo '--cache-pause=yes'
-  echo '--demuxer-max-bytes=64MiB'
-  echo '--demuxer-max-back-bytes=32MiB'
+  echo '--cache-pause-initial=yes'
+  echo "--demuxer-readahead-secs=${readahead}"
+  echo '--demuxer-max-bytes=96MiB'
+  echo '--demuxer-max-back-bytes=48MiB'
+  echo '--demuxer-thread=yes'
+  echo '--stream-buffer-size=1MiB'
+}
+
+ytdl_network_retry_args() {
+  echo '--ytdl-raw-options=retries=10,fragment-retries=10'
 }
 
 embedded_mpv_extra_args() {
@@ -304,7 +413,7 @@ if [[ "${MPV_LAUNCHER_NO_IMMEDIATE_WINDOW:-}" != "1" ]]; then
   ARGS+=(--force-window=immediate)
 fi
 
-if feedback_enabled; then
+if stats_overlay_enabled; then
   ARGS+=(--load-stats-overlay=yes)
 fi
 
@@ -329,6 +438,10 @@ if needs_ytdl_url "$URL"; then
     while IFS= read -r yt_arg; do
       [[ -n "$yt_arg" ]] && ARGS+=("$yt_arg")
     done < <(youtube_mpv_extra_args 2>/dev/null || true)
+  else
+    while IFS= read -r yt_arg; do
+      [[ -n "$yt_arg" ]] && ARGS+=("$yt_arg")
+    done < <(ytdl_mpv_extra_args 2>/dev/null || true)
   fi
 fi
 
@@ -384,16 +497,20 @@ if debug_enabled; then
   echo "LAUNCHER_STATUS: mpv ${ARGS[*]}" >&2
 fi
 
-# --- optional startup OSD (Playing…) via IPC ---
-STARTUP_OSD=""
-if feedback_enabled && [[ -n "$IPC_SOCK" ]]; then
-  # Template from langs if LAUNCHER_LANGS_DIR is set; else default.
+mpv "${ARGS[@]}" </dev/null &
+MPV_PID=$!
+
+# mpv window should appear quickly (force-window=immediate). Hide launcher once started.
+launcher_status hide
+
+# Optional startup OSD (Playing…) — built after mpv fork so it does not delay launch.
+if feedback_enabled && [[ -n "$IPC_SOCK" ]] && command -v python3 >/dev/null 2>&1; then
   template="Playing… %s"
   if [[ -n "${LAUNCHER_LANGS_DIR:-}" ]]; then
     lang="$(echo "${LAUNCHER_LANG:-en}" | tr '[:upper:]' '[:lower:]')"
     [[ "$lang" == ua ]] && lang=uk
     langfile="${LAUNCHER_LANGS_DIR}/${lang}.json"
-    if [[ -f "$langfile" ]] && command -v python3 >/dev/null 2>&1; then
+    if [[ -f "$langfile" ]]; then
       template="$(python3 - "$langfile" <<'PY' 2>/dev/null || echo "Playing… %s"
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
@@ -404,15 +521,11 @@ PY
     fi
   fi
   STARTUP_OSD="$(osd_playing_message "$template" "$TITLE")"
+else
+  STARTUP_OSD=""
 fi
 
-mpv "${ARGS[@]}" </dev/null &
-MPV_PID=$!
-
-# mpv window should appear quickly (force-window=immediate). Hide launcher once started.
-launcher_status hide
-
-if [[ -n "$STARTUP_OSD" && -n "$IPC_SOCK" ]] && command -v python3 >/dev/null 2>&1; then
+if [[ -n "$STARTUP_OSD" && -n "$IPC_SOCK" ]]; then
   python3 - "$IPC_SOCK" "$STARTUP_OSD" "$SEC" <<'PY' &
 import json, socket, sys, time
 sock_path, text, sec = sys.argv[1], sys.argv[2], int(sys.argv[3] or "10")

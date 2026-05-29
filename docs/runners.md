@@ -64,6 +64,10 @@ LAUNCHER_STATUS: hide
 | `LAUNCHER_DESCRIPTOR_SOURCE` | Оригінальний URL дескриптора, якщо файл був remote |
 | `LAUNCHER_LANG`, `LAUNCHER_LANGS_DIR` | `video.sh` може підставляти переклади з `langs/` |
 | `MPV_EXTRA_ARGS`, `MPV_NO_YOUTUBE_DEFAULTS` | Додаткові налаштування mpv |
+| `MPV_LAUNCHER_YOUTUBE_MAX_HEIGHT` | Макс. висота YouTube (за замовч. `1080`; `720` для слабких пристроїв) |
+| `MPV_LAUNCHER_BUFFER_CACHE_SECS` | Пребуфер для `--ytdl` (за замовч. `15` для YouTube, `10` для інших; mpv також `cache-pause` при нестачі даних) |
+| `MPV_LAUNCHER_YOUTUBE_PROGRESSIVE` | `1` — один progressive-потік замість DASH (стабільніше на дуже слабкому Wi‑Fi) |
+| `MPV_LAUNCHER_STATS_OVERLAY` | `1` — overlay статистики mpv (повільніше); за замовч. вимкнено |
 | `MPV_LAUNCHER_MODERNX` | `1` (за замовч.) — OSC [ModernX](../misc/ModernX/) через `--config-dir=misc/mpv` (`osc=no`, `border=no`); `0` — звичайний mpv |
 | `MPV_LAUNCHER_CONFIG_DIR` | Інший каталог mpv замість `misc/mpv` (має містити `mpv.conf`, `scripts/modernx.lua`, шрифт у `fonts/`) |
 | `MPV_LAUNCHER_RESUME` | `1` (за замовч.) — mpv зберігає позицію при виході (Esc) і продовжує з неї при повторному відкритті того самого URL/файлу; `0` — вимкнути |

@@ -195,7 +195,7 @@ local state = {
     mute = false,
     lastvisibility = user_opts.visibility,	-- save last visibility on pause if showonpause
     fulltime = user_opts.timems,
-    highlight_element = 'cy_audio',
+    highlight_element = 'seekbar',
     chapter_list = {},                      -- sorted by time
     dim_alpha = 0,                          -- extra transparency after inactivity (0..255)
 }
@@ -1885,8 +1885,10 @@ function show_osc()
     state.dim_alpha = 0
 
     osc_visible(true)
-    
+
     if user_opts.keyboardnavigation == true then
+        -- TV/remote: left/right should seek as soon as the UI appears.
+        state.highlight_element = 'seekbar'
         osc_enable_key_bindings()
     end
 
