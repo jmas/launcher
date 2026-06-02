@@ -425,6 +425,7 @@ func runRunnerForMenuItem(p runnerItemParams) (quit bool) {
 		applyLauncherLogLevel()
 		setLauncherConfigFlags()
 		initLauncherWindow(menuWindowTitle(p.nav.Current(), p.ui))
+		bestEffortBringLauncherToFront()
 		p.reloadMenuAssets()
 		p.loadMenuFont()
 	} else {

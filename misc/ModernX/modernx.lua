@@ -146,7 +146,8 @@ local osc_param = { -- calculated by osc_init()
 local osc_styles = {
     TransBg = '{\\blur100\\bord150\\1c&H000000&\\3c&H000000&}',
     SeekbarBg = '{\\blur0\\bord0\\1c&HFFFFFF&}',
-    SeekbarFg = '{\\blur1\\bord1\\1c&HE39C42&}',
+    SeekbarFg = '{\\blur1\\bord1\\1c&HFFFFFF&}',
+    SeekbarFocus = '{\\blur1\\bord1\\1c&HF39621&}',
     VolumebarBg = '{\\blur0\\bord0\\1c&H999999&}',
     VolumebarFg = '{\\blur1\\bord1\\1c&HFFFFFF&}',
     VolumebarFocus = '{\\blur1\\bord1\\1c&HFFC033&}',
@@ -729,8 +730,13 @@ function render_elements(master_ass)
             end
         end
 
-        if user_opts.keyboardnavigation and state.highlight_element == element.name then
+        if user_opts.keyboardnavigation and state.highlight_element == element.name
+            and element.name ~= 'seekbar' then
             style_ass:append(osc_styles.elementHighlight)
+        end
+        if user_opts.keyboardnavigation and state.highlight_element == 'seekbar'
+            and (element.name == 'seekbar' or element.name == 'seekbarbg') then
+            style_ass:append(osc_styles.SeekbarFocus)
         end
         if user_opts.keyboardnavigation and element.name == 'volumebar' and state.highlight_element == 'vol_ctrl' then
             style_ass:append(osc_styles.VolumebarFocus)
@@ -1884,11 +1890,15 @@ function show_osc()
     state.showtime = mp.get_time()
     state.dim_alpha = 0
 
+    local was_visible = state.osc_visible
     osc_visible(true)
 
     if user_opts.keyboardnavigation == true then
-        -- TV/remote: left/right should seek as soon as the UI appears.
-        state.highlight_element = 'seekbar'
+        -- Only reset focus when the OSC was hidden. Resetting on every keypress
+        -- (left/right/etc. call show_osc first) breaks row-to-row navigation.
+        if not was_visible then
+            state.highlight_element = 'seekbar'
+        end
         osc_enable_key_bindings()
     end
 
@@ -2572,6 +2582,17 @@ end
 
 local osc_key_bindings = {}
 
+function osc_kb_find_active_control(keyboard_controls)
+    for row_index, row_controls in ipairs(keyboard_controls) do
+        for control_index, control in ipairs(row_controls) do
+            if control == state.highlight_element then
+                return row_index, control_index, row_controls
+            end
+        end
+    end
+    return nil, nil, nil
+end
+
 function osc_kb_control_up()
     show_osc()
     if state.highlight_element == "vol_ctrl" then
@@ -2579,35 +2600,13 @@ function osc_kb_control_up()
         return
     end
     local keyboard_controls = build_keyboard_controls()
-    local rows = {}
-    local active_row_index = 0
-    local active_row_name = nil
-
-    local row_index = -1
-    for row_name, row_controls in pairs(keyboard_controls) do
-        row_index = row_index + 1
-        rows[row_index] = row_name
-        for i, control in pairs(row_controls) do
-            if control == state.highlight_element then
-                active_row_index = row_index
-                active_row_name = row_name
-            end
-        end
-    end
-
-    if active_row_index - 1 < 0 then
+    local active_row_index = osc_kb_find_active_control(keyboard_controls)
+    if active_row_index == nil or active_row_index - 1 < 1 then
         return
     end
 
-    local next_row_index = active_row_index - 1
-
-    local new_active_row_name = rows[next_row_index]
-    local new_active_row = keyboard_controls[new_active_row_name]
-
-    for i, control in pairs(new_active_row) do
-        state.highlight_element = control
-        return
-    end
+    local new_active_row = keyboard_controls[active_row_index - 1]
+    state.highlight_element = new_active_row[1]
 end
 
 function osc_kb_control_down()
@@ -2617,106 +2616,53 @@ function osc_kb_control_down()
         return
     end
     local keyboard_controls = build_keyboard_controls()
-    local rows = {}
-    local active_row_index = 0
-    local active_row_name = nil
-
-    local row_index = -1
-    for row_name, row_controls in pairs(keyboard_controls) do
-        row_index = row_index + 1
-        rows[row_index] = row_name
-        for i, control in pairs(row_controls) do
-            if control == state.highlight_element then
-                active_row_index = row_index
-                active_row_name = row_name
-            end
-        end
-    end
-
-    if active_row_index + 1 > #rows then
+    local active_row_index = osc_kb_find_active_control(keyboard_controls)
+    if active_row_index == nil or active_row_index + 1 > #keyboard_controls then
         return
     end
 
-    local next_row_index = active_row_index + 1
-
-    local new_active_row_name = rows[next_row_index]
-    local new_active_row = keyboard_controls[new_active_row_name]
-
-    for i, control in pairs(new_active_row) do
-        state.highlight_element = control
-        return
-    end
-
+    local new_active_row = keyboard_controls[active_row_index + 1]
+    state.highlight_element = new_active_row[1]
 end
 
 function osc_kb_control_left()
     show_osc()
     local keyboard_controls = build_keyboard_controls()
-    
-    local active_control_name = nil
-    for row_name, row_controls in pairs(keyboard_controls) do
-        local controls = {}
-        local controls_index = -1
-        for i, control in pairs(row_controls) do
-            controls_index = controls_index + 1
-            controls[controls_index] = control
-            if control == state.highlight_element then
-                active_control_index = controls_index
-                active_control_name = control
-            end
-        end
-
-        if active_control_name == 'seekbar' then
-            mp.commandv('seek', -5, 'exact', 'keyframes')
-            return
-        end
-
-        if active_control_name then
-            if active_control_index - 1 < 0 then
-                return
-            end
-        
-            local next_control_index = active_control_index - 1
-            state.highlight_element = controls[next_control_index]
-            return
-        end
+    local _, control_index, row_controls = osc_kb_find_active_control(keyboard_controls)
+    if row_controls == nil then
+        return
     end
 
+    local active_control = row_controls[control_index]
+    if active_control == 'seekbar' then
+        mp.commandv('seek', -5, 'exact', 'keyframes')
+        return
+    end
+
+    if control_index <= 1 then
+        return
+    end
+    state.highlight_element = row_controls[control_index - 1]
 end
 
 function osc_kb_control_right()
     show_osc()
     local keyboard_controls = build_keyboard_controls()
-    
-    local active_control_name = nil
-    for row_name, row_controls in pairs(keyboard_controls) do
-        local controls = {}
-        local controls_index = -1
-        for i, control in pairs(row_controls) do
-            controls_index = controls_index + 1
-            controls[controls_index] = control
-            if control == state.highlight_element then
-                active_control_index = controls_index
-                active_control_name = control
-            end
-        end
-
-        if active_control_name == 'seekbar' then
-            mp.commandv('seek', 5, 'exact', 'keyframes')
-            return
-        end
-
-        if active_control_name then
-            if active_control_index + 1 > #controls then
-                return
-            end
-        
-            local next_control_index = active_control_index + 1
-            state.highlight_element = controls[next_control_index]
-            return
-        end
+    local _, control_index, row_controls = osc_kb_find_active_control(keyboard_controls)
+    if row_controls == nil then
+        return
     end
 
+    local active_control = row_controls[control_index]
+    if active_control == 'seekbar' then
+        mp.commandv('seek', 5, 'exact', 'keyframes')
+        return
+    end
+
+    if control_index >= #row_controls then
+        return
+    end
+    state.highlight_element = row_controls[control_index + 1]
 end
 
 function osc_kb_control_back()

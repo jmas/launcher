@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"os"
+	"os/exec"
 	"runtime"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -57,6 +60,18 @@ func flushLauncherInputState() {
 	}
 }
 
+// bestEffortBringLauncherToFront asks macOS to activate this process.
+// Without this, after exiting fullscreen apps (mpv/RetroArch) the launcher window
+// can be visible but not focused/frontmost.
+func bestEffortBringLauncherToFront() {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	pid := os.Getpid()
+	script := fmt.Sprintf(`tell application "System Events" to set frontmost of the first process whose unix id is %d to true`, pid)
+	_ = exec.Command("osascript", "-e", script).Run()
+}
+
 // warmupLauncherFrame presents one frame so the GL swapchain recovers after another fullscreen app.
 func warmupLauncherFrame(menu *menuConfig, backdrop *menuBackdrop) {
 	sw, sh := screenSize()
@@ -70,5 +85,6 @@ func warmupLauncherFrame(menu *menuConfig, backdrop *menuBackdrop) {
 func resumeLauncherUIAfterRunner(menu *menuConfig, backdrop *menuBackdrop, st *launcherState, didHide bool) {
 	restoreLauncherAfterRunner(didHide)
 	warmupLauncherFrame(menu, backdrop)
+	bestEffortBringLauncherToFront()
 	st.latchActionKeysUntilRelease()
 }

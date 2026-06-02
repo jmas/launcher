@@ -128,15 +128,15 @@ func initLauncherWindow(title string) {
 }
 
 func menuBackKeyDown() bool {
-	return rl.IsKeyDown(rl.KeyEscape) || rl.IsKeyDown(rl.KeyLeft)
+	return rl.IsKeyDown(rl.KeyEscape)
 }
 
 func menuConfirmKeyDown() bool {
-	return rl.IsKeyDown(rl.KeyEnter) || rl.IsKeyDown(rl.KeyKpEnter) || rl.IsKeyDown(rl.KeyRight)
+	return rl.IsKeyDown(rl.KeyEnter) || rl.IsKeyDown(rl.KeyKpEnter)
 }
 
 func menuConfirmKeyPressed() bool {
-	return rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter) || rl.IsKeyPressed(rl.KeyRight)
+	return rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter)
 }
 
 func menuUpKeyDown() bool {
@@ -165,10 +165,10 @@ func menuGestureKeysDown() bool {
 
 // pollMenuInput — cancel/confirm завжди; ↑/↓ і цифри лише якщо allowList.
 func pollMenuInput(allowList bool) menuInputEvent {
-	if rl.IsKeyPressed(rl.KeyEscape) || rl.IsKeyPressed(rl.KeyLeft) {
+	if rl.IsKeyPressed(rl.KeyEscape) {
 		return menuInputEvent{Kind: menuInputCancel}
 	}
-	if rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter) || rl.IsKeyPressed(rl.KeyRight) {
+	if rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter) {
 		return menuInputEvent{Kind: menuInputConfirm}
 	}
 	if !allowList {

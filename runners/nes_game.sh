@@ -291,6 +291,7 @@ input_player1_up = "up"
 input_player1_down = "down"
 input_player1_left = "left"
 input_player1_right = "right"
+input_enable_hotkey = "enter"
 input_exit_emulator = "escape"
 input_menu_toggle = "nul"
 input_toggle_fast_forward = "nul"
@@ -299,6 +300,9 @@ input_toggle_pause = "nul"
 input_screenshot = "nul"
 input_reset = "nul"
 input_rewind = "nul"
+# Turbo modifier (keyboard): hold turbo + press a button to turbo it.
+# (e.g. A+Z for Turbo A, A+X for Turbo B)
+input_player1_turbo = "a"
 EOF
     if nes_save_state_enabled; then
       saves_dir="$(retroarch_saves_dir)"
@@ -317,8 +321,8 @@ EOF
         cat <<'EOF'
 input_player1_a = "return"
 input_player1_b = "space"
-input_player1_start = "kp_enter"
-input_player1_select = "tab"
+input_player1_start = "enter"
+input_player1_select = "escape"
 EOF
         ;;
       keyboard|*)
@@ -326,7 +330,7 @@ EOF
 input_player1_a = "z"
 input_player1_b = "x"
 input_player1_start = "enter"
-input_player1_select = "rshift"
+input_player1_select = "escape"
 EOF
         ;;
     esac
