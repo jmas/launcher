@@ -1,7 +1,7 @@
 {
   "locale_label": "English",
   "window_title": "Media launcher",
-  "menu_helpline": "Type item number (e.g. 11) or ↑/↓: select   Enter/→: confirm   Esc/←: back or quit   ↑+↓: refresh",
+  "menu_helpline": "Type item number (e.g. 11) or ↑/↓: select   Enter: confirm   Esc: back or quit   hold ←/→: back/confirm   ↑+↓: refresh",
   "menu_refresh_failed_fmt": "Could not refresh menu: %s",
   "digit_pick_fmt": "Go to item: %s",
   "item_count_fmt": "%d / %d",
@@ -48,7 +48,7 @@
   "link_empty_menu": "The menu file has no items.",
   "link_network": "Could not download the menu. Check your connection.",
   "quit_confirm_msg": "Shut down launcher?",
-  "quit_confirm_hint": "Enter/→: shut down   Esc/←: cancel",
+  "quit_confirm_hint": "Enter: shut down   Esc: cancel   hold →/←: shut down/cancel",
   "mpv_osd_playing": "Playing… %s",
   "remote_play_title": "Cast from remote device",
   "setup_window_title": "Setup",

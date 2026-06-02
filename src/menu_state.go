@@ -30,6 +30,7 @@ type launcherState struct {
 	Mode         menuUIMode
 	actionKeysLatch   bool
 	refreshChordHeld  bool
+	actionKeyHold     menuActionKeyHold
 	digitPick         menuDigitPick
 }
 
@@ -41,6 +42,7 @@ func (st *launcherState) syncActionKeyLatch() {
 
 func (st *launcherState) latchActionKeysUntilRelease() {
 	st.actionKeysLatch = true
+	st.actionKeyHold.reset()
 }
 
 func (st *launcherState) openQuitConfirm() {

@@ -125,7 +125,7 @@ func menuLoop(menu *menuConfig, menuSource string, icons *menuIcons, backdrop *m
 			}
 		}
 		if !st.actionKeysLatch {
-			in := pollMenuInput(st.listInputEnabled())
+			in := pollMenuInput(st.listInputEnabled(), &st.actionKeyHold)
 			if in.Kind != menuInputNone {
 				playUIPopSound()
 			}

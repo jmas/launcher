@@ -15,9 +15,12 @@ const (
 	menuInputNone menuInputKind = iota
 	menuInputUp
 	menuInputDown
-	menuInputCancel  // Esc, ←
-	menuInputConfirm // Enter, → (та KpEnter)
+	menuInputCancel  // Esc; ← (утрим.)
+	menuInputConfirm // Enter, KpEnter; → (утрим.)
 )
+
+// menuActionHoldDuration — ←/→ спрацьовують лише після утримання (захист від D-pad).
+const menuActionHoldDuration = 0.45
 
 type menuInputEvent struct {
 	Kind menuInputKind
@@ -128,11 +131,11 @@ func initLauncherWindow(title string) {
 }
 
 func menuBackKeyDown() bool {
-	return rl.IsKeyDown(rl.KeyEscape)
+	return rl.IsKeyDown(rl.KeyEscape) || rl.IsKeyDown(rl.KeyLeft)
 }
 
 func menuConfirmKeyDown() bool {
-	return rl.IsKeyDown(rl.KeyEnter) || rl.IsKeyDown(rl.KeyKpEnter)
+	return rl.IsKeyDown(rl.KeyEnter) || rl.IsKeyDown(rl.KeyKpEnter) || rl.IsKeyDown(rl.KeyRight)
 }
 
 func menuConfirmKeyPressed() bool {
@@ -163,13 +166,63 @@ func menuGestureKeysDown() bool {
 	return menuConfirmKeyDown() || menuBackKeyDown() || menuUpKeyDown() || menuDownKeyDown()
 }
 
+type menuSideHold struct {
+	start float64
+	fired bool
+}
+
+type menuActionKeyHold struct {
+	left  menuSideHold
+	right menuSideHold
+}
+
+func (h *menuActionKeyHold) reset() {
+	h.left = menuSideHold{}
+	h.right = menuSideHold{}
+}
+
+func tickMenuSideHold(side *menuSideHold, down bool, now, holdDur float64) bool {
+	if !down {
+		*side = menuSideHold{}
+		return false
+	}
+	if side.start == 0 {
+		side.start = now
+	}
+	if !side.fired && now-side.start >= holdDur {
+		side.fired = true
+		return true
+	}
+	return false
+}
+
+func (h *menuActionKeyHold) pollLeftRight(suppress bool) menuInputKind {
+	if suppress {
+		h.reset()
+		return menuInputNone
+	}
+	now := rl.GetTime()
+	if tickMenuSideHold(&h.left, rl.IsKeyDown(rl.KeyLeft), now, menuActionHoldDuration) {
+		return menuInputCancel
+	}
+	if tickMenuSideHold(&h.right, rl.IsKeyDown(rl.KeyRight), now, menuActionHoldDuration) {
+		return menuInputConfirm
+	}
+	return menuInputNone
+}
+
 // pollMenuInput — cancel/confirm завжди; ↑/↓ і цифри лише якщо allowList.
-func pollMenuInput(allowList bool) menuInputEvent {
+func pollMenuInput(allowList bool, hold *menuActionKeyHold) menuInputEvent {
 	if rl.IsKeyPressed(rl.KeyEscape) {
 		return menuInputEvent{Kind: menuInputCancel}
 	}
 	if rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter) {
 		return menuInputEvent{Kind: menuInputConfirm}
+	}
+	if hold != nil {
+		if kind := hold.pollLeftRight(menuRefreshChordDown()); kind != menuInputNone {
+			return menuInputEvent{Kind: kind}
+		}
 	}
 	if !allowList {
 		return menuInputEvent{Kind: menuInputNone}
